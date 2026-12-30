@@ -26,7 +26,80 @@ final class StoreChecks {
         return result;
     }
 
+    private static void joined(String ore, String torch) {
+        var a=create(Cabinet.CHEST);
+        var b=create(Cabinet.CHEST);
+        var order=java.util.Comparator.comparing(ItemStack::getItemId);
+        check(!Cabinet.sortPair(a,b,order),"Unpaired trays do not share a sorting operation");
+        a.pair(b.id(),com.hytaleinfinite.api.world.Direction.EAST);
+        b.pair(a.id(),com.hytaleinfinite.api.world.Direction.WEST);
+        a.plan("Reserve",0,new ItemStack(torch));
+        b.plan("Exclude",9,null);
+        b.items().setItemStackForSlot((short)9,new ItemStack(torch,18),false);
+        var oreStack=new ItemStack(ore,46);
+        a.items().setItemStackForSlot((short)19,oreStack,false);
+        b.items().setItemStackForSlot((short)17,new ItemStack(ore,23),false);
+        var aa=a.clone();
+        var bb=b.clone();
+        check(Cabinet.sortPair(aa,bb,order) && aa.count(0)==69 && bb.count(0)==18
+            && ItemStack.isEmpty(aa.items().getItemStack((short)0))
+            && aa.items().getItemStack((short)1).getQuantity()==64 && aa.items().getItemStack((short)2).getQuantity()==5
+            && bb.items().getItemStack((short)9).getQuantity()==18,"Combined sorting respects reserved and excluded slots");
+        check(oreStack.equals(a.items().getItemStack((short)19)) && b.count(0)==41,"Pair sort trial does not touch real stock");
+        var gear=b.gear();
+        gear.setItemStackForSlot((short)0,new ItemStack(StackScale.EIGHT.id),false);
+        check(b.gear(gear),"Scale a single physical half");
+        for (int i=0;i<8;i++) check(b.put(new ItemStack(ore,64),false)==64,"Pay scaled half");
+        aa=a.clone();
+        bb=b.clone();
+        check(Cabinet.sortPair(aa,bb,order) && aa.count(0)+bb.count(0)==599 && bb.count(0)>=18,
+            "Mixed-capacity joined trays conserve counted units");
+    }
+
+    private static void cards(String ore, String torch) {
+        var blank = new ItemStack(StorePreset.CARD);
+        var preset = new StorePreset("Personal",2,7);
+        var card = preset.write(blank);
+        var source = create("Stowage_Adamantite_Barrel");
+        var oreSample = new ItemStack(ore,7);
+        source.plan("Reserve",3,oreSample);
+        source.plan("Remember",5,oreSample);
+        source.plan("Exclude",7,null);
+        source.plan("Exhibit",5,null);
+        source.plan("TurnIcon",5,null);
+        var combined = SlotCard.write(card,source.plan());
+        var slots = SlotCard.read(combined);
+        check(slots!=null && slots.reserved(3) && slots.fixed(7) && slots.sample(5).getQuantity()==1
+            && "Personal".equals(StorePreset.read(combined).name()), "Save samples separately from private preferences");
+        var changed = preset.next().write(combined);
+        check(SlotCard.read(changed).fixed(7) && StorePreset.read(changed).order()==3,
+            "Writing preferences preserves existing tray settings");
+        var small = create(Cabinet.CHEST);
+        var current = new ItemStack(torch,14);
+        small.items().setItemStackForSlot((short)3,current,false);
+        check(!small.importPlan(slots,small.revision()) && small.plan()==null
+            && current.equals(small.items().getItemStack((short)3)), "Cannot reserve a different item over paid stock");
+        small.items().setItemStackForSlot((short)3,oreSample,false);
+        long rev = small.revision();
+        check(small.importPlan(slots,rev) && small.reserved(3) && small.excluded(7)
+            && small.displaySlot()==5 && small.displayTurn()==1 && small.items().getCapacity()==27
+            && small.remembered(5).getItemId().equals(ore) && oreSample.equals(small.items().getItemStack((short)3))
+            && ItemStack.isEmpty(small.items().getItemStack((short)5)), "Import to a smaller tray without creating any sample stock");
+        check(!small.importPlan(slots,rev),"Changed tray rejects stale confirmation");
+        var saved = Packed.read(Packed.write(small,new ItemStack(Cabinet.CHEST)));
+        check(saved!=null && saved.reserved(3) && saved.excluded(7) && saved.displayTurn()==1
+            && oreSample.equals(saved.items().getItemStack((short)3)),"A transferred layout survives breaking and replacement");
+        source.plan("Exclude",131,null);
+        check(!small.importPlan(source.plan(),small.revision()) && small.excluded(7),"Never truncate a configured far slot");
+        var old = SlotCard.read(combined);
+        check(!old.fixed(131),"Source edits cannot mutate saved templates");
+        source.plan("Remember",0,combined);
+        check(SlotCard.write(combined,source.plan())==null,"Never nest a saved card as a sample");
+    }
+
     static void run(String ore, String torch) {
+        cards(ore,torch);
+        joined(ore,torch);
         check(StoreKind.blocks().size() == 50, "All 49 stores and the controller");
         var supply = new ItemStack(ore, 64);
         var other = new ItemStack(torch, 20);
@@ -84,9 +157,10 @@ final class StoreChecks {
             check(!Cargo.allowed(encoded) && Containers.holdsItems(encoded) && !Cargo.automatic(encoded),
                 id + " transit shell cannot nest");
             var drops = Packed.drops(store);
-            if (store.contents().size() > 27 || spec.family() == StoreKind.Family.TRUNK) {
-                check(drops.size() == 1 && Packed.read(drops.getFirst()).contents().equals(store.contents()), id + " dense drop");
-            } else check(drops.size() == 1 + store.contents().size(), id + " loose stock and one shell");
+            var broken = Packed.read(drops.getFirst());
+            check(drops.size() == 1 && broken != null && broken.contents().equals(store.contents())
+                && broken.name().equals("Ore store") && broken.closed(Direction.NORTH) == 1,
+                id + " break preserves the configured store and every item");
             if (spec.family() == StoreKind.Family.TRUNK) check(!Cargo.allowed(new ItemStack(id)), id + " no empty trunk nesting");
         }
         var drawer = create("Stowage_Drawer_4");

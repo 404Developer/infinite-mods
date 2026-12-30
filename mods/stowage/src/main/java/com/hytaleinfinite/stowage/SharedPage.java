@@ -138,9 +138,11 @@ public final class SharedPage extends BlockScreen {
         page = Math.clamp(page, 0, pages - 1);
         view.text("#Title", echo ? "Echo Drawer" : "Shared " + kind.substring(8).replace('_', ' '));
         var seat = Channels.Ticket.read(token);
-        view.text("#Status", shown == null ? token == null ? "Unlinked" : Channels.held(token) ? "Needs backup recovery" : "Offline or retired" :
+        boolean held = shown == null && Channels.held(token);
+        boolean inspect = held && playerRef.hasPermission(ChannelRecovery.PERMISSION, false);
+        view.text("#Status", shown == null ? token == null ? "Unlinked" : held ? "Needs recovery" : "Offline or retired" :
             (shown.primary(seat) ? "Primary" : "View") + "    /    " + shown.seats().size() + " linked");
-        view.text("#Code", shown == null ? "No active channel" :
+        view.text("#Code", inspect ? "Held " + seat.id().toString().substring(0, 8) : shown == null ? "No active channel" :
             (echo ? "Frequency " : "Channel ") + shown.id().toString().substring(0, 8));
         view.text("#Tool", !hasTool() ? echo ? "Hold the Linking Tool to edit." : "Hold a Link Key to edit."
             : code() == null ? "Tool has no saved code" : "Saved   " + code().toString().substring(0, 8));
@@ -153,7 +155,8 @@ public final class SharedPage extends BlockScreen {
         view.slots("#Pockets", pockets = Cargo.grid(carry.pockets(), 0, 36));
         view.slots("#Belt", belt = Cargo.grid(carry.bar(), 0, 9));
         for (String action : ACTIONS) view.visible("#" + action, visible(action));
-        view.text("#Notice", !notice.isEmpty() ? notice : tray == null ? "Create a primary or join using a copied code."
+        view.text("#Notice", held ? (inspect ? "Use /stowagerecovery to check the receipt." : "Ask an operator to inspect this channel.")
+            : !notice.isEmpty() ? notice : tray == null ? "Create a primary or join using a copied code."
             : "Click for a stack or right-click for one. Empty the channel before detaching.");
     }
 
@@ -181,8 +184,7 @@ public final class SharedPage extends BlockScreen {
         }
         if (!Linking.allowed(carry, pos) || !fresh()) return "Cannot edit this block.";
         if (button.equals("Lock")) {
-            var copy = shown.tray().clone();
-            return copy.toggleLock(part, null) && Channels.replace(shown.tray(), copy) ? "Sample lock changed." : "Fill this front first.";
+            return Channels.lock(shown, part) ? "Sample lock changed." : "Fill this front first.";
         }
         if (!hasTool() || carry.hand().get() != tool) return "Hold the same tool.";
         if (button.equals("Clear") || button.equals("Copy")) {
@@ -227,7 +229,7 @@ public final class SharedPage extends BlockScreen {
             if (ItemStack.isEmpty(item)) return;
             int n = carry.receiver().insert(right ? item.withQuantity(1) : item, true);
             if (n == 0) { notice = "Make room in your inventory."; return; }
-            Cargo.remove(next.items(), (short) slot, n);
+            next.debit((short) slot, n);
             next.touch();
             moved = Channels.commit(List.of(old), List.of(next), () -> {
                 carry.recover(item.withQuantity(n));

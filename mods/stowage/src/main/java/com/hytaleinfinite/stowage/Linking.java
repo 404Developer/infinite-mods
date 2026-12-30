@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +16,7 @@ final class Linking {
     private Linking() {}
     record Target(long pos, Cabinet store, Cistern tank, long revision) {
         static Target at(World world, long p) {
+            if (StorageTransfer.moving(world, p)) return null;
             var store = Cabinet.at(world, p);
             if (store != null && store.available()) return new Target(p, store, null, store.revision());
             var tank = Cistern.at(world, p);
@@ -34,7 +36,8 @@ final class Linking {
             var previous = links();
             if (store != null) store.links(next);
             else tank.links(next);
-            if (hub() || previous.parent() != next.parent() || previous.isolated() != next.isolated()) Routes.changed(world, pos);
+            if (hub() || previous.parent() != next.parent() || previous.isolated() != next.isolated()
+                    || previous.priority() != next.priority()) Routes.changed(world, pos);
             dirty(world, pos);
         }
     }
@@ -42,6 +45,63 @@ final class Linking {
     static void dirty(World world, long p) { BlockEntities.markChanged(world, x(p), y(p), z(p)); }
     static boolean allowed(Carry carry, long p) {
         return Wall.permitted(carry.world(), p, null, carry.player().getUuid()) && Workshop.editable(carry, p);
+    }
+
+    /** A missing component during a load or a move is not evidence that the block was broken. */
+    private static boolean gone(World world, long pos, UUID id) {
+        if (StorageTransfer.moving(world, pos)) return false;
+        var block = Blocks.type(world, x(pos), y(pos), z(pos));
+        if (block == null || block.isUnknown()) return false;
+        var store = Cabinet.at(world, pos);
+        if (store != null) return store.id() != null && !id.equals(store.id());
+        var tank = Cistern.at(world, pos);
+        if (tank != null) return tank.identity() != null && !id.equals(tank.identity());
+        return Blocks.template(block, Cabinet.type) == null && Blocks.template(block, Cistern.type) == null;
+    }
+
+    static boolean orphan(World world, Target child) {
+        var old = child.links().parent();
+        if (old == null) return false;
+        if (gone(world, old.pos(), old.id())) return true;
+        var hub = Target.at(world, old.pos());
+        return hub != null && hub.hub() && old.id().equals(hub.id())
+            && !StorageTransfer.moving(world, old.pos()) && !hub.links().contains(child.pos(), child.id());
+    }
+
+    static StoreLinks prune(World world, Target controller) {
+        var links = controller.links();
+        var next = links;
+        for (int i = 0; i < links.size(); i++) {
+            var p = links.get(i);
+            var child = Target.at(world, p.pos());
+            var parent = child == null ? null : child.links().parent();
+            if (gone(world, p.pos(), p.id()) || child != null && p.id().equals(child.id())
+                    && (parent == null || !parent.matches(controller.pos(), controller.id()))) {
+                next = next.edit(p.pos(), null);
+            }
+        }
+        return next;
+    }
+
+    /** Wait for the block transaction to finish. A tier or appearance change can retain the identity. */
+    static void removed(World world, long pos, UUID id, StoreLinks old) {
+        if (id == null || old == null || old.parent() == null && old.size() == 0) return;
+        world.execute(() -> {
+            if (!gone(world, pos, id)) return;
+            var p = old.parent();
+            if (p != null) {
+                var hub = Target.at(world, p.pos());
+                if (hub != null && hub.hub() && p.id().equals(hub.id()) && hub.links().contains(pos, id))
+                    hub.apply(world, hub.links().edit(pos, null));
+            }
+            for (int i = 0; i < old.size(); i++) {
+                var point = old.get(i);
+                var child = Target.at(world, point.pos());
+                if (child == null || !point.id().equals(child.id())) continue;
+                var parent = child.links().parent();
+                if (parent != null && parent.matches(pos, id)) child.apply(world, child.links().bind(null));
+            }
+        });
     }
 
     record Order(Target controller, List<Target> targets, boolean add, StoreLinks result, String error) {
@@ -55,6 +115,12 @@ final class Linking {
                 return "Selection or stock changed. Try again.";
             }
             var master = controller.store;
+            // Claim callbacks can load or restore a different hub after the quote.
+            for (var target : targets) {
+                var prior = target.links().parent();
+                if (prior != null && !prior.matches(controller.pos, master.id()) && !orphan(world, target))
+                    return "The old controller is active or unloaded. Unlink it first.";
+            }
             var parent = new StoreLinks.Point(controller.pos, master.id());
             for (var target : targets) target.apply(world, target.links().bind(add ? parent : null));
             controller.apply(world, result);
@@ -71,6 +137,7 @@ final class Linking {
         if (!end.current(world) || !end.eligible()) return Order.reject("Choose a store or an endpoint.");
         if (region && (mark.corner() == null || !end.drawer())) return Order.reject("Mark the first drawer corner.");
         var controller = Target.at(world, mark.pos());
+        if (controller == null || controller.store != hub) return Order.reject("Controller unavailable.");
         var next = hub.links();
         long start = region ? mark.corner() : end.pos;
         int x0 = Math.min(x(start), x(end.pos)), x1 = Math.max(x(start), x(end.pos));
@@ -82,20 +149,23 @@ final class Linking {
         for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) {
             if (Blocks.sectionRef(world, x, y, z) == null) return Order.reject("Part of the selection is unloaded.");
             long p = pack(x, y, z);
+            if (StorageTransfer.moving(world, p)) return Order.reject("A selected block is moving. Try again.");
             var target = Target.at(world, p);
             if (target == null || region && !target.drawer()) continue;
             if (!target.eligible()) return Order.reject("This block cannot be marked.");
             var parent = target.links().parent();
-            if (parent != null && !parent.matches(mark.pos(), hub.id())) return Order.reject("Unlink the other controller first.");
+            boolean here = parent != null && parent.matches(mark.pos(), hub.id());
+            if (parent != null && !here && (!add || !orphan(world, target)))
+                return Order.reject("Unlink the other controller first.");
             if (add) {
-                int radius = target.drawer() ? next.radius() : NetworkNode.ENVELOPE;
+                int radius = target.drawer() ? next.radius() : NetworkNode.reach();
                 if (Routes.distance(mark.pos(), p) > radius) return Order.reject("Outside the " + radius + "-block range.");
-                if (parent != null && next.contains(p, target.id())) continue;
+                if (here && next.contains(p, target.id())) continue;
                 if (next.size() >= NetworkNode.MAX_LINKS && next.index(p) < 0) return Order.reject("Controller link limit reached.");
                 next = next.edit(p, target.id());
             } else {
                 if (parent == null && (region || target.links().isolated())) continue;
-                if (parent == null && !region && Routes.distance(mark.pos(), p) > NetworkNode.ENVELOPE) {
+                if (parent == null && !region && Routes.distance(mark.pos(), p) > NetworkNode.reach()) {
                     return Order.reject("This store is outside the connected wall.");
                 }
                 next = next.edit(p, null);
@@ -109,11 +179,12 @@ final class Linking {
     static String range(Carry carry, Target target, boolean add) {
         var old = target.links();
         if (!target.hub() || !allowed(carry, target.pos) || !target.current(carry.world())) return "Cannot edit range.";
-        if (add ? old.range() >= NetworkNode.MAX_RANGE : old.range() == 0) return "Range limit reached.";
+        if (add ? old.range() > 0 || old.radius() == StowageSettings.current().drawerRadius(true)
+                : old.range() == 0) return "Range limit reached.";
         var next = old.boost(add ? 1 : -1);
         var part = new ItemStack(NetworkNode.RANGE);
         if (!add) {
-            for (int i = 0; i < old.size(); i++) {
+            for (int i = 0; next.radius() < old.radius() && i < old.size(); i++) {
                 var p = old.get(i).pos();
                 if (Routes.distance(target.pos, p) <= next.radius()) continue;
                 var t = Target.at(carry.world(), p);

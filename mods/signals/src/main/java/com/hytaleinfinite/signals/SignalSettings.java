@@ -29,6 +29,8 @@ public final class SignalSettings {
         // Saving, unloading and files.
         "backup", "chunk marksave", "chunk savequeue", "chunk storagestats", "chunk unload", "commands", "convertprefabs", "editprefab",
         "instances edit", "instances migrate", "lang", "npc descriptors", "prefab delete", "prefab save", "validatecpb", "worldpath save",
+        // The payment records of shared storage.
+        "stowagerecovery",
         // The file rules of Glyph computers and server-side activity measurements.
         "glyph protect", "glyph unprotect", "glyph track",
         // Whole worlds.

@@ -85,6 +85,7 @@ public final class InventoryChecks {
         ItemMetadataValidation.registerCodec(ServiceState.SERIAL);
         ItemMetadataValidation.registerCodec(FittingRule.DATA);
         ItemMetadataValidation.registerCodec(StorePreset.DATA);
+        ItemMetadataValidation.registerCodec(SlotCard.DATA);
         ItemMetadataValidation.registerCodec(Packed.DATA);
         ItemMetadataValidation.registerCodec(Cistern.DATA);
         ItemMetadataValidation.registerCodec(ColumnCase.DATA);
@@ -108,11 +109,16 @@ public final class InventoryChecks {
             CisternChecks.run();
             ColumnChecks.run();
             StoreChecks.run(ORE, TORCH);
+            PortableStoreChecks.run(ORE);
+            BalanceChecks.run(items, Sample::new);
+            OverflowChecks.run(ORE, items, Sample::new);
+            FluidMoveChecks.run();
             FrontChecks.run(ORE);
             FinishChecks.run(ORE);
             BulkChecks.run(ORE, TORCH);
             NetworkChecks.run(ORE, TORCH);
             ChannelChecks.run(ORE);
+            ChannelJournalChecks.run(ORE, TORCH, items);
             WildsChecks.run(ORE);
             ServiceChecks.run(ORE);
             ProcessingChecks.run(ORE);

@@ -239,7 +239,7 @@ final class FrameTests {
             }
             case 241 -> test(second() == 8 && fluid(SINK).amount() == 32000, "Move only the accepted 17 mB");
             case 254 -> utility("Puller");
-            case 279 -> test(second() == 258 && fluid(SINK).amount() == 31750, "Directional pull into front two");
+            case 279 -> test(second() == 508 && fluid(SINK).amount() == 31500, "Directional pull into front two");
             case 290 -> {
                 player.stand(x(HOME)+.5, y(HOME), z(HOME)+2.5);
                 bar.setItemStackForSlot((short) 0, new ItemStack("Stowage_Drawer_Signal"), false);
@@ -282,6 +282,6 @@ final class FrameTests {
         test(matches(BARREL, Finish.barrel(4)) && matches(PRESS, FRAME) && matches(DRAWER, FRAME)
             && matches(HOME, FRAME) && Cabinet.at(world, PRESS).count(0) == 81, "Persistent inlay, frames and compact units");
         test(matches(LIQUID, FRAME) && fluid(LIQUID).amount() == 4211, "Persistent liquid frame");
-        test(second() == 258 && fluid(SINK).amount() == 31750, "Preserve both sides of a liquid exchange");
+        test(second() == 508 && fluid(SINK).amount() == 31500, "Preserve both sides of a liquid exchange");
     }
 }

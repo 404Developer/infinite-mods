@@ -238,14 +238,16 @@ final class RouteBoundaries {
                 for (int z=-3;z<=3;z++) seed(bridge(0,z));
             }
             case 44 -> { open(a,C); open(b,D); }
-            case 49 -> { a.click("Select"); b.click("Connected"); }
+            case 49 -> a.click("Select");
+            case 51 -> a.click("Connected");
             case 54 -> { a.dismiss(); b.dismiss(); }
             case 58 -> open(a,GROUP);
             case 63 -> a.click("Add");
             case 68 -> { notice(a,"Linked 1"); a.dismiss(); bridgeTotals(); }
             case 72 -> { open(a,WEST); open(b,EAST); }
             case 77 -> { a.click("Select"); b.click("Select"); }
-            case 82 -> { a.click("Connected"); b.click("Connected"); }
+            case 82 -> test(port(WEST).stockSources().size()==240 && port(EAST).stockSources().size()==240,
+                "Both new controllers see 15 columns before fitting any entrances");
             case 87 -> { a.dismiss(); b.dismiss(); }
             case 91 -> open(a,IN);
             case 96,110,124,138 -> a.click("Add");
@@ -322,10 +324,33 @@ final class RouteBoundaries {
             case 289 -> { notice(a,"Stored 5 and collected 4"); checkPack(); }
             case 296 -> { checkPack(); a.dismiss(); drawerTotals(); }
             case 300 -> race();
+            case 301 -> open(b,WEST);
+            case 305,311,334,338 -> b.click("Counts");
+            case 308 -> notice(b,"240 stores");
+            case 316 -> {
+                notice(b,"changed");
+                test(Cabinet.at(world,CENTRE).showAmount(0) && Cabinet.at(world,row(0)).showAmount(0),
+                    "Live stock traffic cancels a 240-member category review");
+            }
+            case 343 -> {
+                notice(b,"Saved 240");
+                groupMask();
+                b.dismiss();
+            }
             case 345 -> { planeTotals(); bridgeTotals(); drawerTotals(); checkPack(); a.disconnect(); b.disconnect(); }
             case 359 -> log.accept("N01–N06 boundaries saved: 256 physical barrels, 224 shared, 92 across a bridge, 64 marked drawers and a paid player return");
         }
         if (n>=184 && n<216 || n>=302 && n<334) traffic(n);
+    }
+
+    private void groupMask() {
+        int concealed = 0;
+        for (int i=0; i<256; i++) {
+            boolean visible = Cabinet.at(world, row(i)).showAmount(0);
+            if (visible != (i%16 == 15)) throw new AssertionError("Wrong group visibility at " + i);
+            if (!visible) concealed++;
+        }
+        test(concealed == 240, "Exactly 240 masks changed including the 224 shared trays, leaving 16 beyond range alone");
     }
 
     private void scope() {
@@ -530,7 +555,7 @@ final class RouteBoundaries {
 
     private void reload() {
         switch(n) {
-            case 8 -> { planeTotals(); drawerTotals(); bridgeTotals(); }
+            case 8 -> { planeTotals(); drawerTotals(); bridgeTotals(); groupMask(); }
             case 12 -> {
                 source=source(C,TAIL);
                 input=input(C,TAIL,ORE);

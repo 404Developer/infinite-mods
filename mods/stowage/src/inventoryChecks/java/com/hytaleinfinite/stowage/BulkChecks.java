@@ -1,6 +1,7 @@
 package com.hytaleinfinite.stowage;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import java.util.List;
 import java.util.UUID;
 import org.bson.BsonDocument;
 import org.bson.BsonString;
@@ -64,6 +65,7 @@ final class BulkChecks {
         capacity(ore);
         RackMatrixChecks.run(ore);
         utility(ore);
+        vending(ore);
         armoury();
         var supply = new ItemStack(ore, 64);
         var other = new ItemStack(torch, 18);
@@ -115,6 +117,15 @@ final class BulkChecks {
         var stock = StockView.snapshot(three).stock();
         check(stock.equals(java.util.List.of(new StockView.Balance(bar, 82))), "Only base stock is offered");
         check(three.take(10, item -> Cargo.same(item, bundle), true) == null, "No overlapping offer");
+        var live = three.clone();
+        check(live.take(99,crate::isStackableWith,true,true).equals(crate) && live.count(0) == 82
+            && live.take(2,bundle::isStackableWith,false,true).equals(bundle.withQuantity(2)) && live.count(0) == 64
+            && live.take(1,crate::isStackableWith,false,true) == null && live.count(0) == 64, "Whole forms at their actual price");
+        check(live.take(1,stack -> {
+            if (!bundle.isStackableWith(stack)) return false;
+            live.put(bar,false);
+            return true;
+        },false,true) == null && live.count(0) == 65, "A re-entrant predicate cannot collect a stale form");
         var loaded = Packed.read(Packed.write(three, new ItemStack(three.spec().id())));
         var tray = new com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer((short) 1);
         var receiver = com.hytaleinfinite.api.item.ContainerPort.of(tray);
@@ -155,6 +166,16 @@ final class BulkChecks {
         }
         check(custom.count(2) == 0 && custom.take(20, s -> true, false).equals(new ItemStack("Fixture_Rod", 20)),
             "Recover base material when a provider disappears");
+        var transientRecipe = Compaction.register(recipe);
+        try {
+            var pending = create(StoreKind.COMPACT + 3);
+            var frame = new ItemStack("Fixture_Frame");
+            check(pending.put(frame,false) == 1 && pending.take(1,s -> {
+                if (!frame.isStackableWith(s)) return false;
+                transientRecipe.close();
+                return true;
+            },false,true) == null && pending.count(0) == 20, "Recipe removal in a pipe predicate cancels the purchase");
+        } finally { transientRecipe.close(); }
     }
 
     @SuppressWarnings("deprecation")
@@ -169,12 +190,12 @@ final class BulkChecks {
                 (size.equals("Single") ? 64 : size.equals("Max") ? Integer.MAX_VALUE : 32*64*multiplier), "Capacity " + size);
             var fluid = Cistern.CODEC.decode(new BsonDocument("Kind", new BsonString("Stowage_Fluid_Drawer_4")));
             check(fluid.fit(rack) && fluid.body(3).capacity() ==
-                (size.equals("Single") ? 1000 : size.equals("Max") ? Integer.MAX_VALUE : 8000*multiplier), "Tank " + size);
+                (size.equals("Single") ? 1000 : size.equals("Max") ? Integer.MAX_VALUE : 4000*multiplier), "Tank " + size);
             check(Cistern.read(fluid.drops().getFirst()).body(1).capacity() == fluid.body(1).capacity(), "Empty rack persists");
             check((rack.install(DrawerFittings.PREFIX + "8", 4) == null) == (multiplier == 0), "Exclusive reductions");
             if (multiplier != 0) {
                 int quantity = fluid.body(3).insert("Test_Fluid", Integer.MAX_VALUE, false);
-                check(quantity == 8000*multiplier && !fluid.fit(first) && fluid.body(3).amount() == quantity,
+                check(quantity == 4000*multiplier && !fluid.fit(first) && fluid.body(3).amount() == quantity,
                     "Never reduce below a full cell");
             }
         }
@@ -221,6 +242,53 @@ final class BulkChecks {
     }
 
     @SuppressWarnings("deprecation")
+    private static void vending(String ore) {
+        var unit = new ItemStack(ore);
+        var fitting = new DrawerUtility(DrawerUtility.Type.Provider);
+        var tray = create("Stowage_Drawer_2");
+        var idle = new DrawerVending.Grant(null,0,tray);
+        var armed = fitting.vend(ore,idle);
+        var overflow = new DrawerUtility(DrawerUtility.Type.Overflow).overflow(ore);
+        var rack = DrawerFittings.empty().with(armed).with(1,overflow);
+        check(tray.toggleLock(0,unit) && DrawerVending.sample(tray,null,0) == null, "A remembered label is not a vending seed");
+        check(tray.put(0,unit.withQuantity(7),false) == 7 && tray.put(1,unit.withQuantity(5),false) == 5
+            && tray.fit(rack) && ore.equals(DrawerVending.sample(tray,null,0)), "Reserve one genuinely stocked front");
+        check(!tray.fit(rack.with(2,armed)) && tray.quantity(unit) == 5 && tray.withdrawAmount(unit,12,true) == 5
+            && StockView.snapshot(tray).stock().equals(List.of(new StockView.Balance(unit,5))),
+            "Other fronts of the same type stay available once");
+        check(DrawerVending.offer(null,0,tray,armed,3) == null && tray.take(12,s -> true,false).equals(unit.withQuantity(5))
+            && tray.count(0) == 7 && tray.count(1) == 0, "Invalid grant cannot authorise a copy or debit reserved stock");
+        var loaded = Packed.read(Packed.drops(tray).getFirst());
+        check(loaded != null && loaded.fittings().tool().grant() == null && loaded.reservedForVending(0)
+            && loaded.count(0) == 7 && loaded.quantity(unit) == 0 && loaded.fittings().discards(0,ore),
+            "Saved consent to disposal is independent from a session-only vending grant");
+        check(loaded.toggleLock(0,null) && !loaded.reservedForVending(0) && !loaded.fittings().discards(0,ore)
+            && loaded.quantity(unit) == 7, "Unlock disarms both utilities irrespective of slot order");
+        check(!armed.change("UtilityCell",2).vending() && !armed.due(4) && !fitting.change("UtilityRun",2).vending(),
+            "Cannot arm by changing the cell or forging run without confirmation");
+        check(!DrawerVending.plain(unit.withMetadata("Serial",com.hypixel.hytale.codec.Codec.STRING,"private"))
+            && !DrawerVending.plain(new ItemStack(Pack.IRON)) && !DrawerVending.plain(new ItemStack(fitting.type().id())),
+            "Personal data, bags and hardware never vend");
+        for (var id : List.of("Water","Lava",new com.hytaleinfinite.api.entity.ExperienceProvider.Liquid("Test",7).id())) {
+            var tank = Cistern.CODEC.decode(new BsonDocument("Kind",new BsonString("Stowage_Fluid_Drawer")));
+            tank.identify(true);
+            check(tank.body(0).insert(id,1039,false) == 1039 && tank.toggle(0)
+                && id.equals(DrawerVending.sample(null,tank,0)) == !id.startsWith("InfiniteXP:"), "Measured or excluded liquid " + id);
+            if (id.startsWith("InfiniteXP:")) continue;
+            var port = tank.fluidPort(null);
+            var grant = new DrawerVending.Grant(null,0,tank);
+            check(tank.fit(tank.fittings().with(fitting.vend(id,grant))) && !port.canExtract()
+                && tank.body(0).balance(UUID.randomUUID()) == null, "Retire the previous handle and refuse paid exchanges");
+            var saved = Cistern.read(tank.drops().getFirst());
+            var paused = saved.fluidPort(null);
+            check(paused.amount() == 1039 && paused.extract(id,100,false) == 0 && saved.fittings().tool().grant() == null
+                && saved.body(0).drain(id,37,false) == 37 && paused.amount() == 1002, "Hand drainage stays paid while machine copies pause");
+            check(saved.toggle(0) && !paused.canExtract() && saved.fluidPort(null).extract(id,1002,false) == 1002,
+                "Unlock gives normal output to a new handle only");
+        }
+    }
+
+    @SuppressWarnings("deprecation")
     private static void utility(String ore) {
         for (var type : DrawerUtility.Type.values()) {
             var tool = new DrawerUtility(type);
@@ -237,9 +305,9 @@ final class BulkChecks {
                 check(Cistern.read(liquid.drops().getFirst()).fittings().tool().type() == type, "Empty utility retained");
             }
             var active = tool.change("UtilityRun", 2);
-            if (type.manual()) check(!active.valid(2, false, false), "Never schedule a manual fitting");
+            if (type.manual()) check(!active.enabled() || !active.valid(2, false, false), "Never schedule a manual fitting");
             if (type.timed()) {
-                for (int rate : new int[]{30, 100, 10}) {
+                for (int rate : new int[]{4, 10, 30, 100}) {
                     check(active.rate() == rate && active.due(rate) && !active.due(1), "Scheduled / " + rate);
                     active = active.change("UtilityRate", 2);
                 }
@@ -254,6 +322,51 @@ final class BulkChecks {
         check(drawer.fit(rack.with(chosen)) && drawer.reading().level() == 15
             && Packed.read(Packed.drops(drawer).getFirst()).reading().level() == 15, "Packed selected signal");
         check(!create(Cabinet.DRAWER).fit(rack.with(chosen)), "Invalid utility target");
+        var third = new DrawerUtility(DrawerUtility.Type.Puller).change("UtilityFace",2).change("UtilityRun",2);
+        var equipped = rack.with(0,tool).with(1,chosen).with(2,third);
+        check(equipped.utilityCount()==3 && equipped.with(3,third)==null && drawer.fit(equipped)
+            && drawer.reading().level()==15, "Three independent utilities, strongest selected signal wins");
+        var copy = Packed.read(Packed.drops(drawer).getFirst());
+        check(copy != null && copy.fittings().utilityCount()==3 && copy.fittings().tool(2).enabled()
+            && copy.fittings().tool(2).face()==third.face() && copy.fittings().tool(1).cell()==1,
+            "Each utility keeps its own front, face and power state");
+        check(copy.fit(copy.fittings().with(1,null)) && copy.reading().level()==0
+            && copy.fittings().utilityCount()==2 && copy.fittings().tool(2).enabled(), "Recover only the middle utility");
+        var overflow = new DrawerUtility(DrawerUtility.Type.Overflow);
+        check(!copy.fit(equipped.with(1,overflow).with(2,overflow)), "Refuse a duplicate overflow fitting");
+        var liquids = Cistern.CODEC.decode(new BsonDocument("Kind", new BsonString("Stowage_Fluid_Drawer_2")));
+        check(liquids.fit(equipped) && Cistern.read(liquids.drops().getFirst()).fittings().utilityCount()==3,
+            "All three fluid utility slots survive a sealed move");
+        var metal = new ItemStack(ore, 6);
+        var exact = create(Cabinet.DRAWER);
+        check(exact.fit(rack.with(1, overflow)) && exact.toggleLock(metal)
+            && exact.put(metal.withQuantity(metal.getItem().getMaxStack()-2),false)==metal.getItem().getMaxStack()-2,
+            "Prepare a locked, almost full drawer");
+        check(Wall.portInsert(List.of(exact),metal,true)==2 && !exact.portOverflow(metal),
+            "Manual overflow never grants consent to automation");
+        check(exact.fit(rack.with(1,overflow.overflow(ore))) && Wall.portInsert(List.of(exact),metal,true)==6
+            && exact.count(0)==metal.getItem().getMaxStack()-2, "No loss on a port quote");
+        var backup = create(Cabinet.CHEST);
+        check(Wall.portInsert(List.of(exact, backup),metal,false)==6 && exact.count(0)==metal.getItem().getMaxStack()
+            && Cargo.count(backup.items(),metal)==4, "Offer all real storage before any disposal");
+        exact = Packed.read(Packed.drops(exact).getFirst());
+        check(exact != null && Wall.inputRank(exact,metal)==3 && Wall.portInsert(List.of(exact),metal,false)==6
+            && exact.count(0)==metal.getItem().getMaxStack() && exact.put(metal,false)==0
+            && exact.fromUtility(0,metal,true)==6, "Paid consent survives packing. Internal returns stay physical");
+        check(exact.toggleLock(metal) && exact.toggleLock(metal) && !exact.portOverflow(metal)
+            && Wall.portInsert(List.of(exact),metal,false)==0, "Relocking never silently rearms a drawer");
+        String water = "Test_Fluid";
+        var front = liquids.body(1);
+        int fill = front.capacity()-2;
+        check(front.insert(water,fill,false)==fill && liquids.toggle(1)
+            && liquids.fit(equipped.with(1,overflow.change("UtilityCell",2).overflow(water))),
+            "Arm only the second locked tank");
+        front = liquids.body(1);
+        check(front.insert(water,7,true)==7 && front.amount()==fill && front.insert("Other",7,false)==0
+            && front.insert(water,7,false)==7 && front.amount()==fill+2, "Keep two mB and discard five matching mB");
+        liquids = Cistern.read(liquids.drops().getFirst());
+        check(liquids.body(1).insert(water,3,false)==3 && liquids.body(1).amount()==fill+2
+            && liquids.toggle(1) && liquids.toggle(1) && liquids.body(1).insert(water,3,false)==0, "Liquid consent survives a move and stops on unlock");
     }
 
     private static void armoury() {

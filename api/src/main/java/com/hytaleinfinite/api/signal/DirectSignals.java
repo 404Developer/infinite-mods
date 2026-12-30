@@ -131,6 +131,12 @@ final class DirectSignals extends RefSystem<ChunkStore> implements SignalInputs.
 
     void takeOver() { turn++; }
 
+    @Override public boolean sampled(World world, long pos) {
+        var circuit = worlds.get(world);
+        var port = circuit == null ? null : circuit.ports.get(pos);
+        return port != null && !port.fresh;
+    }
+
     @Override public int input(World world, long pos) {
         var circuit = worlds.get(world);
         var port = circuit == null ? null : circuit.ports.get(pos);

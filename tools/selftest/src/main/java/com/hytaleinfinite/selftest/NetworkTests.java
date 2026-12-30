@@ -1,6 +1,8 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -27,6 +29,7 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 
 /** Isolated, supported wall. Exercise the same linking buttons and live ports as players and machines. */
 final class NetworkTests {
+    private Cabinet oldBinding;
     private static final int Y = 195;
     private static final long HUB = p(2060, 2060), SECOND = p(2067, 2065), FIRST = p(2061, 2060),
         BRIDGE = p(2062, 2060), GAP = p(2063, 2060), LAST = p(2064, 2060), TAIL = p(2065, 2060),
@@ -118,7 +121,7 @@ final class NetworkTests {
         place(ACCESS, "Stowage_Store_Access");
         place(EXTRA, "Stowage_Store_Access");
         place(STRAY, Cabinet.CHEST);
-        test(port(HUB).stockSources().size() == 1, "Legacy adjacency excludes connector");
+        test(port(HUB).stockSources().size() == 3, "Fresh controller follows the connector");
         test(port(INPUT) == null || !port(INPUT).canInsert(), "Unbound port stays closed");
         test(port(FIRST).insert(new ItemStack(CU), false) == 1 && port(DRAWER).insert(new ItemStack(CU), false) == 1,
             "Competing matches");
@@ -179,12 +182,13 @@ final class NetworkTests {
         channels.play(step);
         if (devices != null) devices.play(step);
         switch (step) {
-            case 5 -> b.click("Select");
-            case 10, 25 -> b.dismiss();
-            case 15 -> second(ORPHAN);
-            case 20 -> b.click("Add");
+            case 5, 40 -> b.click("Select");
+            case 10, 25, 45, 65, 80, 95, 115 -> b.dismiss();
+            case 15, 50 -> second(ORPHAN);
+            case 20, 75, 90 -> b.click("Add");
             case 30 -> {
                 var retained = port(ORPHAN);
+                oldBinding = store(ORPHAN).clone();
                 test(retained != null && retained.insert(new ItemStack(CU), false) == 1, "Live secondary port");
                 put(SECOND, "air");
                 test(!retained.canInsert() && !retained.canExtract(), "Disconnected controller closes cached handles");
@@ -192,11 +196,65 @@ final class NetworkTests {
                 test((port(ORPHAN) == null || !port(ORPHAN).canInsert()) && !retained.canInsert()
                     && port(LEAF).extract(1, s -> true, true) != null, "New controller cannot inherit the old binding");
             }
+            case 35 -> second(SECOND);
+            case 55 -> {
+                test(b.text("Binding").contains("Isolated"), "Breaking a controller releases the old endpoint");
+                b.click("Add");
+            }
+            case 60 -> {
+                test(port(ORPHAN) != null && port(ORPHAN).canInsert(), "Editor can bind the replacement");
+                b.click("Recover");
+            }
+            case 62 -> test(port(ORPHAN).canInsert() && b.text("Notice").contains("live"),
+                "Recovery cannot sever a live link");
+            case 70 -> {
+                place(p(2070, 2069), Cabinet.DRAWER);
+                second(p(2070, 2069));
+            }
+            case 85 -> {
+                place(p(2071, 2069), "Stowage_Fluid_Drawer");
+                second(p(2071, 2069));
+            }
+            case 100 -> second(SECOND);
+            case 103 -> {
+                test(b.text("Binding").startsWith("3 direct"), "Controller tracks item, fluid and relay identities");
+                b.dismiss();
+                put(p(2070, 2069), "air");
+                put(p(2071, 2069), "air");
+                put(ORPHAN, "air");
+            }
+            case 108 -> second(SECOND);
+            case 112 -> test(b.text("Binding").startsWith("0 direct"),
+                "Breaking linked stores clears all three records without an operator");
+            case 118 -> {
+                // Simulate a previously unloaded member from a save predating automatic cleanup.
+                put(ORPHAN, "Stowage_Store_IO");
+                var ref = BlockModule.getBlockEntity(world, x(ORPHAN), Y, z(ORPHAN));
+                @SuppressWarnings("unchecked")
+                var type = (ComponentType<ChunkStore, Cabinet>) ChunkStore.REGISTRY.getData()
+                    .getComponentType("StowageCabinet");
+                ref.getStore().replaceComponent(ref, type, oldBinding);
+            }
+            case 122 -> second(ORPHAN);
+            case 126 -> {
+                test(!b.ref().hasPermission("stowage.network.recover", false)
+                    && b.text("Binding").contains("Linked"), "An editor finds the original stale binding");
+                b.click("Recover");
+            }
+            case 131 -> {
+                test(b.text("Binding").contains("Isolated"), "An editor can clear a proven orphan");
+                b.dismiss();
+            }
+            case 135 -> put(ORPHAN, "air");
         }
         switch (step) {
             case 0 -> prepare();
             case 5, 155, 185 -> a.click("Select");
-            case 10 -> a.click("Connected");
+            case 2 -> a.click("Connected");
+            case 10 -> {
+                test(port(HUB).stockSources().size() == 1, "Legacy adjacency excludes connector");
+                a.click("Connected");
+            }
             case 15 -> {
                 test(port(HUB).stockSources().size() == 3, "Cross one clear gap from a connector");
                 var held = port(HUB).stockSources().stream().filter(source -> source.storageBase(HUB) == TAIL).findFirst().orElseThrow();

@@ -133,7 +133,7 @@ final class Wall implements ItemPort {
         if (peer == null || !peer.available() || peer.spec() != store.spec() || !store.partner().equals(peer.id())
                 || !store.id().equals(peer.partner()) || peer.side() != dir.opposite()
                 || !permitted(world, next, dir.opposite(), actor)) return 1;
-        if (root.controller() && (Routes.distance(hubPos, next) > NetworkNode.ENVELOPE
+        if (root.controller() && (Routes.distance(hubPos, next) > NetworkNode.reach()
                 || peer.links().isolated() || peer.links().parent() != null
                 && !Routes.attached(hub, hubPos, next, peer.id(), peer.links()))) return 1;
         int other = shut | (automation ? peer.closed(dir.opposite()) : 0);
@@ -180,6 +180,18 @@ final class Wall implements ItemPort {
             .<ItemPort>map(member -> new Source(this, member, route, null, -1)).toList();
     }
 
+    @Override public int extractStock(ItemStack sample, int amount, boolean simulate) {
+        // ItemPort's default calls the physical extract path. A measured order must
+        // only consume the same canonical, finite stock that visitStock reported.
+        if (amount <= 0 || !Cargo.resolved(sample)) return 0;
+        int limit = Math.min(amount, sample.getItem().getMaxStack());
+        for (var source : stockSources()) {
+            var result = source.extract(limit, offer -> Cargo.same(sample, offer), simulate);
+            if (!ItemStack.isEmpty(result)) return result.getQuantity();
+        }
+        return 0;
+    }
+
     @Override public void visitStock(java.util.function.BiConsumer<ItemStack, Long> sink) {
         for (var source : stockSources()) source.visitStock(sink);
     }
@@ -190,6 +202,7 @@ final class Wall implements ItemPort {
         var locked = new ArrayList<ItemPort>();
         var matching = new ArrayList<ItemPort>();
         var free = new ArrayList<ItemPort>();
+        var overflow = new ArrayList<ItemPort>();
         for (var member : route.members) {
             if (!member.inlet()) continue;
             int rank = inputRank(member.store, sample);
@@ -199,10 +212,12 @@ final class Wall implements ItemPort {
                 case 0 -> locked.add(input);
                 case 1 -> matching.add(input);
                 case 2 -> free.add(input);
+                case 3 -> overflow.add(input);
             }
         }
         locked.addAll(matching);
         locked.addAll(free);
+        locked.addAll(overflow);
         return List.copyOf(locked);
     }
 
@@ -213,6 +228,8 @@ final class Wall implements ItemPort {
     }
 
     static int inputRank(Cabinet store, ItemStack sample) {
+        // A full armed drawer must never outrank actual storage on this route.
+        if (store.portOverflow(sample) && store.acceptAmount(sample, 1, true) == 0) return 3;
         if (!divided(store)) return store.routePriority(sample);
         int best = 3;
         for (int i=0; i<store.spec().compartments(); i++) {
@@ -223,7 +240,7 @@ final class Wall implements ItemPort {
     }
 
     static int inputLimit(Cabinet store, ItemStack sample, int rank, int amount) {
-        if (!divided(store) || rank == 2) return amount;
+        if (!divided(store) || rank >= 2) return amount;
         long space = 0;
         for (int i=0; i<store.spec().compartments(); i++) {
             int current = store.routePriority(i,sample);
@@ -301,7 +318,8 @@ final class Wall implements ItemPort {
             for (var item : stacks) {
                 if (!Cargo.same(key,item) || !Cargo.allowed(item)
                         || inputLimit(copy,key,limit,item.getQuantity()) < item.getQuantity()
-                        || copy.acceptAmount(key,item.getQuantity(),false) != item.getQuantity()) return false;
+                        || copy.acceptAmount(key,item.getQuantity(),false) != item.getQuantity()
+                            && !discardable(copy, key)) return false;
             }
             return canInsert() && original == member.store && original.revision() == revision;
         }
@@ -314,10 +332,19 @@ final class Wall implements ItemPort {
             if (!canExtract()) return 0;
             return bulk(sample, amount, simulate, false);
         }
+        private boolean discardable(Cabinet target, ItemStack sample) {
+            if (!target.portOverflow(sample)) return false;
+            for (var other : wall.route().members) {
+                if (other.inlet() && !other.store.id().equals(target.id())
+                        && other.store.acceptAmount(sample, 1, true) > 0) return false;
+            }
+            return canInsert() || present() && member.inlet() && member.store.portOverflow(sample);
+        }
         private int bulk(ItemStack sample, int amount, boolean simulate, boolean add) {
             var before = member.store;
             var target = before.shared && !simulate ? before.clone() : before;
             int n = add ? target.acceptAmount(sample, amount, simulate) : target.withdrawAmount(sample, amount, simulate);
+            if (add && n < amount && discardable(target, sample)) n = amount;
             if (!simulate && n > 0) {
                 if (before.shared) return Channels.replace(before, target) ? n : 0;
                 member.changed(wall.world);
@@ -325,7 +352,7 @@ final class Wall implements ItemPort {
             return n;
         }
         @Override public ItemStack extract(int max, Predicate<ItemStack> filter, boolean simulate) {
-            return canExtract() ? wall.take(member, path, max, filter, simulate) : null;
+            return canExtract() ? wall.take(member, path, max, filter, simulate, false) : null;
         }
     }
 
@@ -358,7 +385,7 @@ final class Wall implements ItemPort {
         var revisions = inputs.stream().mapToLong(m -> m.store.revision()).toArray();
         var trial = inputs.stream().map(m -> m.store.clone()).toList();
         for (var stack : batch) {
-            if (!Cargo.allowed(stack) || distribute(trial, stack, false, false) != stack.getQuantity()) return false;
+            if (!Cargo.allowed(stack) || portInsert(trial, stack, false) != stack.getQuantity()) return false;
         }
         // A provider can supply a live list backed by another port. Never advertise a fit
         // based on trays that changed while the caller was enumerating its offers.
@@ -385,19 +412,32 @@ final class Wall implements ItemPort {
     }
 
     @Override public int insert(ItemStack stack, boolean simulate) {
-        return deposit(stack, false, simulate);
+        return deposit(stack, false, simulate, true);
+    }
+
+    static int portInsert(List<Cabinet> stores, ItemStack stack, boolean simulate) {
+        int stored = distribute(stores, stack, false, simulate);
+        if (!ItemStack.isEmpty(stack) && stored < stack.getQuantity()) {
+            for (var store : stores) if (store.portOverflow(stack)) return stack.getQuantity();
+        }
+        return stored;
     }
 
     int deposit(ItemStack stack, boolean matching, boolean simulate) {
+        return deposit(stack, matching, simulate, false);
+    }
+
+    private int deposit(ItemStack stack, boolean matching, boolean simulate, boolean port) {
         var members = route().members.stream().filter(Member::inlet).toList();
         if (members.isEmpty()) return 0;
         if (!simulate && members.stream().anyMatch(m -> m.store.shared)) {
             var copies = members.stream().map(m -> m.store.clone()).toList();
-            int n = distribute(copies, stack, matching, false);
+            int n = port ? portInsert(copies, stack, false) : distribute(copies, stack, matching, false);
             return n > 0 && apply(members, copies, () -> true) ? n : 0;
         }
         long[] before = members.stream().mapToLong(m -> m.store.revision()).toArray();
-        int n = distribute(members.stream().map(Member::store).toList(), stack, matching, simulate);
+        var stores = members.stream().map(Member::store).toList();
+        int n = port ? portInsert(stores, stack, simulate) : distribute(stores, stack, matching, simulate);
         if (!simulate && n > 0) {
             for (int i = 0; i < members.size(); i++) {
                 if (members.get(i).store.revision() != before[i]) members.get(i).changed(world);
@@ -429,10 +469,32 @@ final class Wall implements ItemPort {
     }
 
     @Override public ItemStack extract(int max, Predicate<ItemStack> filter, boolean simulate) {
+        if (max < 1) return null;
         var route = route();
         for (var m : route.members) {
             if (!m.outlet()) continue;
-            var got = take(m, route.path, max, filter, simulate);
+            // Only the physical output, never a paid stock source or player transaction.
+            boolean machine = automation && actor == null && !Disposal.preserving();
+            var supply = machine ? m.store.rule(Fitting.SUPPLY) : null;
+            if (supply != null && supply.vending != null) {
+                long before = m.store.revision();
+                var copy = SupplyPort.copy(world, m.pos, m.store, supply, max, m.store::allowsOutput, filter,
+                    () -> readable(m, route.path) && before == m.store.revision());
+                if (copy != null) return copy;
+                continue;
+            }
+            if (machine && m.store.bulk() && m.store.fittings().provider(-1) != null) {
+                long revision = m.store.revision(), policy = FittingProviders.revision();
+                for (int slot = 0; slot < DrawerFittings.UTILITY_SLOTS; slot++) {
+                    var tool = m.store.fittings().tool(slot);
+                    var offer = DrawerVending.offer(world, m.pos, m.store, tool, max);
+                    if (offer == null) continue;
+                    boolean selected = filter.test(offer);
+                    if (!readable(m,route.path) || revision != m.store.revision() || policy != FittingProviders.revision()) return null;
+                    if (selected) return offer.equals(DrawerVending.offer(world, m.pos, m.store, tool, max)) ? offer : null;
+                }
+            }
+            var got = take(m, route.path, max, filter, simulate, machine);
             if (got != null) return got;
         }
         return null;
@@ -442,10 +504,10 @@ final class Wall implements ItemPort {
         return m.store.shared ? Routes.current(this,path) && route().members.contains(m) : Routes.present(this,m,path);
     }
 
-    private ItemStack take(Member m, Routes.Watch path, int max, Predicate<ItemStack> filter, boolean simulate) {
+    private ItemStack take(Member m, Routes.Watch path, int max, Predicate<ItemStack> filter, boolean simulate, boolean forms) {
         // A consumer's predicate can re-enter, replace a block or revoke a claim.
         var target = m.store.shared && !simulate ? m.store.clone() : m.store;
-        var got = target.take(max, held -> readable(m,path) && filter.test(held) && readable(m,path), simulate);
+        var got = target.take(max, held -> readable(m,path) && filter.test(held) && readable(m,path), simulate, forms);
         if (!simulate && got != null) {
             if (m.store.shared) return Channels.replace(m.store, target) ? got : null;
             m.changed(world);

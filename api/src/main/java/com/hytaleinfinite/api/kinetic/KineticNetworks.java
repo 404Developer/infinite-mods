@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModul
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockAnimations;
 import com.hytaleinfinite.api.world.BlockFrames;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -750,6 +751,12 @@ public final class KineticNetworks {
     @Nullable
     public Carry carrying(int x, int y, int z) {
         return carries.get(BlockPos.pack(x, y, z));
+    }
+
+    /** Include the drive, every carried cell, and the empty cells in the rotor sweep. */
+    public boolean intersectsLoad(BlockMotion.LoadArea area) {
+        return carries.keySet().longStream().anyMatch(area) || carriers.keySet().longStream().anyMatch(area)
+            || swept.keySet().longStream().anyMatch(area);
     }
 
     /** Whether a block carries the block at x, y, z round its axis. */

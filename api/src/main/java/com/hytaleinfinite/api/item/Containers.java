@@ -23,6 +23,11 @@ import javax.annotation.Nullable;
 public final class Containers {
     private Containers() {}
 
+    /** A machine tray can take fewer items than a normal inventory slot. */
+    public interface Intake {
+        int roomFor(ItemStack item);
+    }
+
     private record Portable(String key) {}
     private record Rules(Map<String, List<Portable>> byItem, long revision) {}
     private static volatile Rules portable = new Rules(Map.of(), 0);
@@ -103,15 +108,20 @@ public final class Containers {
 
     /** True for a slot in an item, including a bag joined to an ordinary player inventory. */
     public static boolean isPortableSlot(@Nullable ItemContainer container, short slot) {
-        if (container == null || slot < 0 || slot >= container.getCapacity()) return false;
+        return slotOwner(container, slot) instanceof ItemStackItemContainer;
+    }
+
+    @Nullable
+    private static ItemContainer slotOwner(ItemContainer container, short slot) {
+        if (container == null || slot < 0 || slot >= container.getCapacity()) return null;
         if (container instanceof CombinedItemContainer group) {
             for (int i = 0; i < group.getContainersSize(); i++) {
                 var part = group.getContainer(i);
-                if (slot < part.getCapacity()) return isPortableSlot(part, slot);
+                if (slot < part.getCapacity()) return slotOwner(part, slot);
                 slot -= part.getCapacity();
             }
         }
-        return container instanceof ItemStackItemContainer;
+        return container;
     }
 
     private static boolean nests(ItemContainer container, short slot, ItemStack item) {
@@ -170,6 +180,10 @@ public final class Containers {
         }
         ItemStack there = to.getItemStack(toSlot);
         int room = stack.getItem().getMaxStack() - (ItemStack.isEmpty(there) ? 0 : there.getQuantity());
+        if (to instanceof Intake limited) room = Math.min(room, limited.roomFor(stack));
+        if (to instanceof CombinedItemContainer && slotOwner(to, toSlot) instanceof Intake limited) {
+            room = Math.min(room, limited.roomFor(stack));
+        }
         int moving = Math.min(Math.min(most, stack.getQuantity()), room);
         if (moving <= 0 || nests(to, toSlot, stack) || !stack.equals(from.getItemStack(fromSlot))
                 || !from.removeItemStackFromSlot(fromSlot, moving).succeeded()) {

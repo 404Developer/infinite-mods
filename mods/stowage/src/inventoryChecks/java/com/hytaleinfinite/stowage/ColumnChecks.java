@@ -72,7 +72,7 @@ final class ColumnChecks {
         }
         var caseItem = ColumnCase.seal(new Cistern[]{drawer}, new int[]{0});
         var reopened = ColumnCase.read(caseItem).section(0);
-        check(reopened.volume() == 36_000 && reopened.body(2).capacity() == 64_000 && reopened.locked(1)
+        check(reopened.volume() == 36_000 && reopened.body(2).capacity() == 32_000 && reopened.locked(1)
             && reopened.body(1).insert("Lava", 10, false) == 0 && reopened.sample(3).equals("Sample_3"),
             "Four compartments and locked empty cell survive packing");
         check(ColumnCase.seal(new Cistern[]{drawer, make("Fluid_Drawer_4")}, turns) == null, "No stacking drawers");

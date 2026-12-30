@@ -170,15 +170,24 @@ final class StoreTests {
                 test(Blocks.withoutState(Blocks.type(world, x(LEFT), y(LEFT), z(LEFT))).getId().equals("Stowage_Cobalt_Chest")
                     && a.hasPage() && b.hasPage(), "Changed physical block with two viewers");
                 a.click("Half");
+                b.click("Controls");
             }
+            case 43 -> b.type("Find","ore_copper");
             case 45 -> {
                 test(a.text("Shelf").contains("Other half"), "Select opposite tray");
                 a.click("Next");
             }
+            case 49 -> test(b.text("Shelf").contains("1 slot") && b.slots("Cargo").contains("8 " + ORE),
+                "One search reaches paid stock in the opposite chest");
             case 50 -> a.click("Next");
             case 55 -> a.click("Next");
+            case 57 -> {
+                test(a.text("Shelf").contains("4 of 8"), "Last page of the selected Cobalt tray");
+                a.click("Next");
+            }
             case 60 -> {
-                test(a.text("Shelf").contains("4 of 4"), "Reach the last store page");
+                test(a.text("Shelf").contains("5 of 8") && a.slots("Cargo").getFirst().equals("8 " + ORE),
+                    "One continuous grid across both Cobalt trays");
                 a.click("Pair");
             }
             case 65 -> {
@@ -287,7 +296,7 @@ final class StoreTests {
                 test(at(FOUR).locked(3) && !at(FOUR).locked(0) && at(FOUR).count(3) == 0, "Empty fourth drawer lock");
                 a.dismiss();
                 test(port(FOUR).insert(new ItemStack(ORE, 3), false) == 3 && at(FOUR).count(3) == 3, "Fill fourth drawer first");
-                verify();
+                verify(false);
             }
             case 183 -> {
                 a.stand(x(BARREL) + .5, y(BARREL), z(BARREL) + 2.5);
@@ -333,10 +342,22 @@ final class StoreTests {
             "A replaced dense store never revives its old port");
         put(BOX, Cabinet.DRAWER);
         test(Cabinet.toggleLock(world, BOX, a.ref().getUuid(), stack), "Mark an empty drawer");
-        test(collect(BOX).equals(List.of(new ItemStack(Cabinet.DRAWER))), "A remembered empty sample never drops");
+        var original = at(BOX).id();
+        var old = port(BOX);
+        var marked = collect(BOX);
+        var empty = Packed.read(marked.getFirst());
+        test(marked.size() == 1 && empty != null && empty.locked() && empty.count(0) == 0
+            && empty.contents().isEmpty() && stack.equals(empty.sample()), "Remember the lock without paying out a sample");
+        a.stand(x(BOX) + .5, y(BOX), z(BOX) + 2.5);
+        give(marked.getFirst());
+        place(BOX);
+        test(at(BOX).locked() && at(BOX).count(0) == 0 && !original.equals(at(BOX).id())
+            && !old.canExtract() && ItemStack.isEmpty(held()), "One fresh empty drawer on paid placement");
     }
 
-    void verify() {
+    void verify() { verify(true); }
+
+    private void verify(boolean reloaded) {
         catalogue(false);
         test(Blocks.state(world, x(LEFT), y(LEFT), z(LEFT)).equals("JoinEast")
             && Blocks.state(world, x(RIGHT), y(RIGHT), z(RIGHT)).equals("JoinWest"), "Visible chest union");
@@ -352,7 +373,8 @@ final class StoreTests {
             "Remember cedar flat top / " + Blocks.state(world, x(BARREL), y(BARREL), z(BARREL)));
         test(!at(MOVED).showAmount(2) && at(MOVED).showFill(2) && at(MOVED).showAmount(0), "Per-front readout survives packing");
         test(at(MOVED).slots() == 150 && at(MOVED).locked(2) && at(MOVED).hidden(2) && at(MOVED).count(2) == 8
-            && at(MOVED).count(1) == 0 && at(MOVED).count(0) == 9 && at(BOX) == null, "Packed compartments persist");
+            && at(MOVED).count(1) == 0 && at(MOVED).count(0) == 9 && (reloaded ? at(BOX).locked() && at(BOX).count(0) == 0
+            && new ItemStack(ORE).equals(at(BOX).sample()) : at(BOX) == null), "Packed compartments and empty lock persist");
         test(at(AGAIN).count(0) == 13 && at(CASE) == null, "No duplicate trunk left behind");
         test(at(FOUR).locked(3) && at(FOUR).count(3) == 3 && at(FOUR).count(0) == 0, "Isolated drawer contents persist");
     }

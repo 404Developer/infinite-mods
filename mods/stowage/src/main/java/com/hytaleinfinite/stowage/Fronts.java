@@ -19,17 +19,20 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 /** Measurements in 32nds of a block. The menu, quick transfers and physical labels share this layout. */
 final class Fronts {
     record Target(int part, boolean pull) {}
-    record Piece(String key, boolean item, Vector3d at, float yaw, float scale) {}
+    record Piece(String key, boolean item, Vector3d at, float yaw, float pitch, float roll, float scale) {}
     private final Map<Integer, Piece> pieces = new HashMap<>();
     private final long pos;
-    private final Direction front, across;
-    private final float yaw;
+    private final Direction front, across, vertical;
+    private final float yaw, pitch, roll;
 
     private Fronts(long pos, RotationTuple pose) {
         this.pos = pos;
         front = Direction.SOUTH.toWorld(pose);
         across = Direction.EAST.toWorld(pose);
+        vertical = Direction.UP.toWorld(pose);
         yaw = (float) pose.yaw().getRadians();
+        pitch = (float) pose.pitch().getRadians();
+        roll = (float) pose.roll().getRadians();
     }
 
     static int aimed(PlayerRef player, Vector3i pos, Wall wall) {
@@ -51,14 +54,18 @@ final class Fronts {
     private static int centre(int n, int i) { return wide(n, i) ? 0 : i % 2 == 0 ? 7 : -7; }
     private static int pull(int n, int i) { return n < 3 || i >= 2 ? 5 : 19; }
 
+    private static double along(BlockHit hit, Direction axis) {
+        return hit.x() * axis.dx + hit.y() * axis.dy + hit.z() * axis.dz;
+    }
+
     static Target target(BlockHit hit, RotationTuple pose, int n) {
         if (hit == null || n < 1 || n > 4) return null;
         var face = Direction.SOUTH.toWorld(pose);
         var side = Direction.EAST.toWorld(pose);
         // BlockHit falls back to the centre on a miss. A fallback must never transfer an item.
-        if (hit.face() != face || hit.x() * face.dx + hit.z() * face.dz < .49) return null;
-        double along = 32 * (hit.x() * side.dx + hit.z() * side.dz);
-        double up = 16 + 32 * hit.y();
+        if (hit.face() != face || along(hit, face) < .49) return null;
+        double along = 32 * along(hit, side);
+        double up = 16 + 32 * along(hit, Direction.UP.toWorld(pose));
         int col = n > 1 && along < 0 ? 1 : 0;
         int i = n >= 3 && up < 16 ? Math.min(n - 1, 2 + col) : col;
         return new Target(i, Math.abs(up - pull(n, i)) <= 2 && Math.abs(along - centre(n, i)) <= (wide(n, i) ? 6 : 4));
@@ -105,7 +112,7 @@ final class Fronts {
     }
 
     private static int fitted(DrawerFittings rack) {
-        return rack.count() + (rack.tool() == null ? 0 : 1);
+        return rack.count() + rack.utilityCount();
     }
 
     private void fittings(int count) {
@@ -140,17 +147,20 @@ final class Fronts {
     }
 
     private Vector3d point(double x, double y, double depth) {
-        return new Vector3d(x(pos) + .5 + front.dx * depth + across.dx * x / 32,
-            y(pos) + y / 32, z(pos) + .5 + front.dz * depth + across.dz * x / 32);
+        double right = x / 32, up = y / 32 - .5;
+        return new Vector3d(x(pos) + .5 + front.dx * depth + across.dx * right + vertical.dx * up,
+            y(pos) + .5 + front.dy * depth + across.dy * right + vertical.dy * up,
+            z(pos) + .5 + front.dz * depth + across.dz * right + vertical.dz * up);
     }
 
     private void mark(int index, String key, double x, double y, float scale) {
-        pieces.put(index, new Piece("Read" + key, false, point(x, y, .513), yaw, scale));
+        pieces.put(index, new Piece("Read" + key, false, point(x, y, .513), yaw, pitch, roll, scale));
     }
 
     private void icon(int index, ItemStack item, double x, double y, float scale, int turns) {
         if (!Cargo.resolved(item)) return;
-        float turn = (float) (Math.atan2(-front.dx, -front.dz) + turns * Math.PI * .5);
-        pieces.put(index, new Piece(item.getItemId(), true, point(x, y, .55), turn, scale));
+        // Item previews face local -Z, while the lettering is drawn on +Z.
+        float turn = (float) (yaw + Math.PI + turns * Math.PI * .5);
+        pieces.put(index, new Piece(item.getItemId(), true, point(x, y, .55), turn, -pitch, -roll, scale));
     }
 }

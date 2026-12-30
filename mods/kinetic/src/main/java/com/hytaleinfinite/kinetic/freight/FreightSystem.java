@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.StockTransfer;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
@@ -527,7 +528,7 @@ public final class FreightSystem {
             int limit = machine.kind() == PACKAGER && Parcel.box(machine.cargo.getFirst()) ? 1 : machine.cargo.size();
             for (int i = 0; i < limit; i++) {
                 ItemStack goods = machine.cargo.get(i);
-                int taken = destination.insert(goods, false);
+                int taken = ticket == null ? destination.insert(goods, false) : StockTransfer.insert(destination, goods, false);
                 if (taken > 0) {
                     machine.give(i, taken);
                     if (ticket != null) ticket.received(world, store, goods, taken);

@@ -25,7 +25,24 @@
   "PlayerAnimationsId": "Item",
   "ItemSoundSetId": "ISS_Items_Ingots",
   "DropOnDeath": true,
-  "Interactions": {},
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "StowageUseFitting"
+        }
+      ]
+    },
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "StowageOpenRefit"
+        }
+      ]
+    }
+  },
   "Recipe": {
     "Input": [
       {

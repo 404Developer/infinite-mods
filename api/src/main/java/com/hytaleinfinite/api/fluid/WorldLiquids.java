@@ -50,6 +50,9 @@ public final class WorldLiquids {
         return id != null && id.length() <= 128 && id.matches("[a-zA-Z0-9][a-zA-Z0-9_:.-]*");
     }
 
+    /** Stable read-only snapshot, including add-on fluids without a source block. */
+    public static java.util.Set<String> registeredIds() { return catalog.liquids.keySet(); }
+
     @Nullable
     static String name(String id) {
         Definition def = catalog.liquids.get(id);

@@ -204,6 +204,25 @@ public final class Fluids {
         for (Direction d : Direction.ALL) wake(world, x + d.dx, y + d.dy, z + d.dz);
     }
 
+    /** Only supported ordinary water between two renewable horizontal neighbours is inexhaustible. */
+    public static boolean renewableWater(@Nonnull World world, int x, int y, int z) {
+        var fluid = fluid(world, x, y, z);
+        if (fluid == null || !"Water_Source".equals(fluid.getId())) return false;
+        int below = y - 1;
+        var base = fluid(world, x, below, z);
+        if (base == null) {
+            var floor = Blocks.type(world, x, below, z);
+            if (floor == null || floor.getMaterial() != BlockMaterial.Solid) return false;
+        } else if (!"Water_Source".equals(base.getId())) return false;
+        int neighbours = 0;
+        for (Direction d : Direction.ALL) {
+            if (d.dy != 0) continue;
+            var side = fluid(world, x + d.dx, y, z + d.dz);
+            if (side != null && "Water_Source".equals(side.getId()) && ++neighbours == 2) return true;
+        }
+        return false;
+    }
+
     private static boolean spreading(int id) {
         Fluid f = id == Fluid.EMPTY_ID ? null : Fluid.getAssetMap().getAsset(id);
         return f != null && f.getTicker() instanceof WorldLiquids.Spreading;

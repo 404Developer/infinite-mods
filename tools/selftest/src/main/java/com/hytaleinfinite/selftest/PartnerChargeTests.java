@@ -154,9 +154,13 @@ final class PartnerChargeTests {
                 user.open(StorePage.open(user.ref(),BlockModule.getBlockEntity(world,X,Y,Z)));
             }
             case 154 -> user.click("Rig");
-            case 158,162,166 -> user.click("RigUnitFlow");
-            case 170 -> {
+            // Cycling through Output with an enabled pump can immediately refill the canister.
+            // Pause only that fitting during the change, then run it again in two-way mode.
+            case 158,170 -> user.click("RigUnitAuto");
+            case 161,164,167 -> user.click("RigUnitFlow");
+            case 174 -> {
                 test(fill.capacity()==0 && draw.capacity()==0, "The input-only taps now stay closed");
+                test(user.text("RigUnitFlowText").contains("Both"), "The final mode is bidirectional");
                 user.dismiss();
             }
             case 178 -> {

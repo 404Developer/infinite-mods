@@ -9,8 +9,8 @@ import com.hytaleinfinite.api.ui.BlockScreen;
 import java.util.List;
 
 /**
- * A supply owns one paid sample, outside every stock surface. Making a copy is an
- * explicit player action. No virtual quantities, synthetic ports or automatic output.
+ * A supply owns one paid sample, outside every stock surface. Only an explicit
+ * Creative operator grant at a physical placement can enable machine copies.
  */
 final class Supply {
     static final String CREATIVE = "Stowage_Creative_Supply";
@@ -20,6 +20,9 @@ final class Supply {
     private ItemStack shown;
     private Object version;
     private java.util.UUID origin;
+    private Object review;
+    private short reviewedSocket;
+    private long deadline;
 
     static boolean accepts(ItemStack module, ItemStack item) {
         if (Fitting.type(module) != Fitting.SUPPLY || !Cargo.automatic(item) || item.getQuantity()!=1
@@ -50,6 +53,7 @@ final class Supply {
     void show(BlockScreen.View view, ServiceHost host, short socket) {
         var module = host == null ? null : host.module(socket);
         var rule = Fitting.type(module)==Fitting.SUPPLY ? FittingRule.read(module) : null;
+        if (rule == null || socket != reviewedSocket || !module.equals(shown) || !host.version().equals(review)) review = null;
         shown = rule == null ? null : module;
         view.visible("#RigSupply",shown!=null);
         if (rule == null) return;
@@ -58,9 +62,14 @@ final class Supply {
         boolean allowed = permitted(module,host.carry.player());
         boolean enabled = !rule.paused && allowed;
         var seed = rule.seed;
+        boolean machine = enabled && seed != null && !host.carried() && CREATIVE.equals(module.getItemId());
+        view.visible("#SupplyVend", machine);
+        view.text("#SupplyVendText", rule.vending != null ? "Stop vending" : review != null ? "Confirm machine copies" : "Vend to pipes");
         view.text("#SupplyMode",CREATIVE.equals(module.getItemId()) ? "Creative   /   Operator" : "Adventure   /   Server grant");
         view.text("#SupplyHint",!allowed ? LOCKED : rule.paused ? "Enable this fitting first."
-            : seed == null ? "Click a plain stack in cargo to store one." : "Copies go straight to your inventory.");
+            : seed == null ? "Click a plain stack in cargo to store one."
+            : rule.vending != null ? SupplyPort.live(host, rule) ? "Pipes can take copies this session." : "Copies stopped. Disable and re-arm here."
+            : "Copies go straight to your inventory.");
         view.slots("#SupplyItem",List.of(seed==null ? ItemStack.EMPTY : seed));
         view.visible("#SupplyStack",enabled && seed!=null);
         view.visible("#SupplyOne",enabled && seed!=null);
@@ -68,15 +77,29 @@ final class Supply {
     }
 
     String handle(ServiceHost host, short socket, String action, int slot) {
+        Object reviewed = review;
+        review = null;
         if (host == null || !host.live() || !host.id.equals(origin) || !host.version().equals(version)) return "Reopen this fitting.";
         var module = host.module(socket);
         if (Fitting.type(module)!=Fitting.SUPPLY || !module.equals(shown)) return "Select the supply fitting again.";
         if (!permitted(module,host.carry.player())) return LOCKED;
         var rule = FittingRule.read(module);
         if (rule == null) return "Check the supply fitting.";
+        if ("SupplyVend".equals(action)) {
+            if (host.carried() || rule.paused || !CREATIVE.equals(module.getItemId()) || !accepts(module,rule.seed))
+                return "Place a seeded Creative Supply first.";
+            if (rule.vending == null && (!host.version().equals(reviewed) || socket != reviewedSocket || host.world.getTick() > deadline)) {
+                review = host.version();
+                reviewedSocket = socket;
+                deadline = host.world.getTick() + 150;
+                return "Allow unlimited machine copies of " + rule.seed.getItemId() + " here this session?";
+            }
+            return SupplyPort.configure(host, socket, module, rule);
+        }
         if ("SupplyReturn".equals(action)) {
             if (rule.seed==null || !host.give(rule.seed)) return "Check the seed, filters and free cargo space.";
             rule.seed = null;
+            rule.vending = null;
         } else if (rule.paused) return "Enable this fitting first.";
         else if ("Cargo".equals(action)) {
             if (rule.seed!=null) return "Return the current seed first.";

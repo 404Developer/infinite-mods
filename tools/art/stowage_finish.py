@@ -76,6 +76,23 @@ TRIM = {"Binding", "Turn", "Band", "Loop", "Joining strap", "Hoop", "Strap", "Ba
         "Pull", "End cap", "Pillar", "Post", "Rim", "Surround"}
 
 
+# 42 framed hosts share a single set of skins. The three regions follow the actual joinery.
+PANEL_WOODS = ("Lightwood", "Blackwood", "Redwood")
+
+
+def framed(name):
+    return ("Drawer" in name or "_Limited_Barrel_" in name or name.startswith("Store_")
+            or name in {"Wall_Link", "Armoury"})
+
+
+def panel_zone(name):
+    if name in {"Case", "Cabinet", "Lower lip"}:
+        return 1
+    if name in {"Front", "Enamel", "Panel", "Face", "Socket", "Surround"}:
+        return 2
+    return 3 if name == "Seat" or name in TRIM else 0
+
+
 def region(node):
     """One extra UV mask channel selects the seven pieces of the cooper's inlay."""
     if node.name == "Hoop":
@@ -101,6 +118,8 @@ class Atlas:
         keys.extend("Frame_" + wood for wood in WOODS)
         if name.endswith("_Barrel"):
             keys.extend(f"Inlay_{mask}" for mask in range(128))
+        if framed(name):
+            keys.extend("Panels_" + "".join(wood[0] for wood in parts) for parts in product(PANEL_WOODS, repeat=3))
         for key in keys:
             definitions[f"{state}_Finish_{key}"] = dict(CustomModel=path + ".blockymodel",
                 CustomModelTexture=[dict(Texture=f"{self.folder}/{key}.png", Weight=1)])
@@ -111,13 +130,27 @@ class Atlas:
             def paint(face, w, h):
                 if colour == "mask":
                     return np.full((h, w, 4), (role == 1, role == 2, section/8, 1), dtype=float)
-                if colour == "Natural" or not (role or section):
+                if colour == "Natural" or not (role or section or panelling):
                     return original(face, w, h)
                 return finish(RAMPS[colour], original.shade)(face, w, h)
             return paint
 
         nodes = []
+        panel_nodes = {}
+        panelling = False
         for path, shape in self.shapes.items():
+            if framed(path.rsplit("/", 1)[1].removesuffix("_Default")):
+                zones = {id(n): panel_zone(n.name) for n in shape}
+                assert {1, 2, 3} <= set(zones.values()), path
+                # Finish.panelInput quotes the pieces from their old body, trim or bare wood.
+                # Check that no shape silently paints an extra component or changes that price.
+                face = 2 if "Fluid_Drawer" in path else 0 if "Echo_Drawer" in path or "Wall_Link" in path or (
+                    "Store_" in path and "Store_Controller" not in path) else 1
+                old = (0, 1, face, 0 if "Fluid_Drawer" in path else 2)
+                for node in shape:
+                    role = 1 if node.name in BODY else 2 if node.name in TRIM else 0
+                    assert old[zones[id(node)]] == role, (path, node.name)
+                panel_nodes.update(zones)
             roles = set()
             barrel = "_Barrel_" in path and "_Limited_" not in path
             if barrel:
@@ -172,6 +205,38 @@ class Atlas:
         for wood in WOODS:
             tex = np.where(mask[:, :, 0:1] + mask[:, :, 1:2], layers[wood], layers["Natural"])
             save_png(tex, common / f"{self.folder}/Frame_{wood}.png")
+        if panel_nodes:
+            # A shared UV must never receive two distinct materials. Keep the existing
+            # coordinates for old finishes and prove each new skin uses the same map.
+            zones = np.zeros(mask.shape[:2], dtype=np.uint8)
+            occupied = {}
+            for p in sheet.placed:
+                if id(p.box) not in panel_nodes:
+                    continue
+                zone = panel_nodes[id(p.box)]
+                assert occupied.setdefault((p.x, p.y), zone) == zone, p.box.name
+                zones[p.y-p.above:p.y+p.h+1, p.x:p.x+p.w+1] = zone
+            panels = {}
+            panelling = True
+            for colour in PANEL_WOODS:
+                sheet.pack()
+                assert coordinates == [(p.x, p.y, p.w, p.h) for p in sheet.placed]
+                report = sheet.report(base_ramps + tuple(RAMPS.values()))
+                if report["off_palette"] or report["widest_flat"] > px.FLAT_MAX or report["stretched"]:
+                    raise ValueError(f"Invalid panel layer {colour} {report}")
+                panels[colour] = sheet.texture
+            for parts in product(PANEL_WOODS, repeat=3):
+                tex = layers["Natural"].copy()
+                for i, wood in enumerate(parts, 1):
+                    tex[zones == i] = panels[wood][zones == i]
+                name = "Panels_" + "".join(wood[0] for wood in parts)
+                save_png(tex, common / f"{self.folder}/{name}.png")
+                if name == "Panels_LRB":
+                    for shape in ("Drawer_4", "Fluid_Drawer_4", "Store_Controller"):
+                        sample = samples[shape + "_Default"]
+                        sample.texture = tex
+                        render_preview(sample, 320, -32, 20, background="#172030", supersample=2).save(
+                            previews / f"{shape}_{name}.png")
         regions = np.rint(mask[:, :, 2:3] * 8).astype(int)
         bits = np.where(regions, (1 << regions) >> 1, 0)
         inlays = 128 if "Copper_Barrel_CedarFlat" in samples else 0
@@ -183,7 +248,7 @@ class Atlas:
                 model.texture = tex
                 render_preview(model, 320, -32, 26, background="#172030", supersample=2).save(
                     previews / f"Barrel_Inlay_{value}.png")
-        print(f"  Stowage finishes on {len(samples)} shapes, {len(SWATCHES)**2-1+len(WOODS)+inlays} shared colour sheets, "
+        print(f"  Stowage finishes on {len(samples)} shapes, {len(SWATCHES)**2-1+len(WOODS)+inlays+(27 if panel_nodes else 0)} shared colour sheets, "
               f"{mask.shape[1]}x{mask.shape[0]} pixels each")
 
 
@@ -258,6 +323,22 @@ def layout(folder):
         text("", 44, y, 70, 30, 15, name, "d69b62")
         text(name+"Name", 127, y, 141, 30, 17)
     write('    }')
+    write('    Group #PanelProof { LayoutMode: Full; Visible: false;')
+    panel(49, 129, 204, 165, "101219")
+    panel(52, 132, 198, 159, "e5bf88", "PanelCase")
+    panel(53, 146, 18, 145, "976342", "PanelEdge")
+    panel(71, 146, 179, 145, "211725")
+    panel(74, 149, 173, 139, "4a475c", "PanelRail")
+    for n in range(4):
+        x, y = 81 + (n % 2) * 83, 156 + (n // 2) * 66
+        panel(x, y, 76, 59, "b94b3b", f"PanelFace{n}")
+        panel(x, y, 76, 4, "f2ab75", f"PanelLight{n}")
+        panel(x+22, y+38, 32, 10, "432119")
+        panel(x+24, y+37, 28, 7, "df9645")
+    for i, label in enumerate(("Sides", "Front", "Dividers")):
+        text("", 44, 301 + i*31, 80, 28, 15, label, "d69b62")
+        text("Zone"+str(i), 130, 301 + i*31, 143, 28, 16)
+    write('    }')
     write('    Group #BarrelProof { LayoutMode: Full; Visible: false;')
     panel(66, 139, 172, 226, "13111d")
     panel(73, 155, 158, 206, "e5bf88", "Piece0")
@@ -292,6 +373,12 @@ def layout(folder):
             for i, wood in enumerate(TIMBERS):
                 colour = "".join(f"{c:02x}" for c in np.rint(wood(3)*255).astype(int))
                 button("Frame"+str(i), 16+i%3*150, 20+i//3*46, 142, wood.name, swatch=colour)
+            button("Panels", 316, 158, 142, "Frame pieces", True)
+            write('    }')
+            write('    Group #PanelParts { LayoutMode: Full; Visible: false;')
+            for i in range(3):
+                button("Panel"+str(i), 16, 20 + i*46, 442)
+            button("SingleWood", 16, 158, 442, "Back to one timber", True)
             write('    }')
             write('    Group #Regions { LayoutMode: Full; Visible: false;')
             for i in range(7):

@@ -22,9 +22,12 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Limit new pickups and lifts. Never evict a pack inserted by another inventory or restored after death. */
 final class WildsLoad extends RefSystem<EntityStore> {
-    static final int LIMIT = 4;
     private final Map<Ref<EntityStore>, Pace> slowed = new ConcurrentHashMap<>();
-    static int speed(int count) { return 100 - 10 * Math.clamp(count - 2, 0, 5); }
+
+    static boolean accepts(Carry carry, ItemStack stack, int reserved) {
+        var policy = StowageSettings.current();
+        return policy.limit() == 0 || policy.allows(count(carry), weight(stack) + reserved);
+    }
 
     @SuppressWarnings("deprecation")
     static int weight(ItemStack stack) {
@@ -54,10 +57,14 @@ final class WildsLoad extends RefSystem<EntityStore> {
     }
 
     static void register(StowagePlugin plugin) {
+        var policy = StowageSettings.current();
+        if (policy.limit() > 0) {
+            plugin.getEntityStoreRegistry().registerSystem(new Limit());
+            plugin.getEntityStoreRegistry().registerSystem(new PackPickupLimit());
+        }
+        if (!policy.slowPacks()) return;
         var load = new WildsLoad();
         plugin.getEntityStoreRegistry().registerSystem(load);
-        plugin.getEntityStoreRegistry().registerSystem(new Limit());
-        plugin.getEntityStoreRegistry().registerSystem(new PackPickupLimit());
         WorldTicks.register(world -> {
             if (world.getTick() % 10 != 0) return;
             for (var player : world.getPlayerRefs()) {
@@ -66,7 +73,7 @@ final class WildsLoad extends RefSystem<EntityStore> {
                 var ref = player.getReference();
                 var move = ref.getStore().getComponent(ref, MovementManager.getComponentType());
                 if (move == null || move.getSettings() == null) continue;
-                int speed = speed(count(carry));
+                int speed = policy.speed(count(carry));
                 var pace = speed == 100 ? load.slowed.remove(ref) : load.slowed.computeIfAbsent(ref, k -> new Pace());
                 if (pace != null && pace.apply(move.getSettings(), speed)) move.update(player.getPacketHandler());
             }
@@ -120,7 +127,7 @@ final class WildsLoad extends RefSystem<EntityStore> {
                                      CommandBuffer<EntityStore> buffer, InteractivelyPickupItemEvent event) {
             if (event.isCancelled() || !Pack.isPack(event.getItemStack())) return;
             var carry = Carry.of(store.getExternalData().getWorld(), chunk.getComponent(index, PlayerRef.getComponentType()));
-            if (carry != null && count(carry) + weight(event.getItemStack()) > LIMIT) event.setCancelled(true);
+            if (carry != null && !accepts(carry, event.getItemStack(), 0)) event.setCancelled(true);
         }
     }
 }

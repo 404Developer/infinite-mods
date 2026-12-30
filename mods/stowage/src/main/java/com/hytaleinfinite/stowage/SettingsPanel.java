@@ -9,7 +9,8 @@ import java.util.UUID;
 /** A private draft. Reading a Store Card never applies it or grants access to its author's store. */
 final class SettingsPanel {
     static final List<String> BUTTONS = List.of("Settings", "SettingsBack", "SortChoice", "Destination",
-        "KeepSearch", "KeepTab", "UseHere", "UseDefaults", "SetDefault", "WriteCard", "ReadCard");
+        "KeepSearch", "KeepTab", "UseHere", "UseDefaults", "SetDefault", "WriteCard", "ReadCard", "WriteSlots", "ReadSlots");
+    private final SlotCard slots = new SlotCard();
     private final UUID store;
     private final PlayerRef player;
     private final StoreControls controls;
@@ -34,6 +35,7 @@ final class SettingsPanel {
     }
 
     private void changeTo(StorePreset next) {
+        slots.cancel();
         choice = next;
         updateName = true;
         overwrite = null;
@@ -47,6 +49,7 @@ final class SettingsPanel {
 
     void name(String value) {
         if (visible) {
+            slots.cancel();
             choice = choice.named(value.strip());
             overwrite = null;
             replace = null;
@@ -70,7 +73,9 @@ final class SettingsPanel {
         shown = carry.hand().get();
         if (shown != overwrite) overwrite = null;
         var card = StorePreset.read(shown);
+        slots.show(view,carry,controls.focus.root,shown);
         view.text("#CardInfo", !StorePreset.card(shown) ? "Hold a Store Card to share settings."
+            : SlotCard.attached(shown) ? (card == null ? "Card" : card.name()) + "    /    Slot layout"
             : StorePreset.blank(shown) ? "Blank Store Card" : card == null ? "Unsupported Store Card" : "Card    /    " + card.name());
         view.text("#WriteCardText", overwrite == null ? "Write card" : "Replace preset");
         view.text("#UseHereText", replace == null ? "Use here" : "Replace oldest");
@@ -86,6 +91,8 @@ final class SettingsPanel {
         if (!visible) return "";
         if (!"WriteCard".equals(button)) overwrite = null;
         if (!"UseHere".equals(button)) replace = null;
+        if (button.equals("WriteSlots") || button.equals("ReadSlots")) return slots.edit(button,carry,controls,shown);
+        slots.cancel();
         switch (button) {
             case "SortChoice" -> choice = choice.next();
             case "Destination" -> choice = choice.toggle(StorePreset.HOTBAR);

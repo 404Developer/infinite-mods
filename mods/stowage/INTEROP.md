@@ -56,6 +56,21 @@ Keep the bridge installed while these items are in use. Call
 asset tag still apply. This interface only identifies portable storage.
 It gives no permission to open, mount or modify the item.
 
+## Pay for stored units
+
+Use [the API 0.10.0 payment rules](../../docs/standard.md#counted-stock-and-refunds)
+when writing a stock ledger, refund or recipe reservation. The two workshops share
+one API. Ordinary pipes still respect an armed overflow fitting. A matching offer of
+seven copper to a barrel with two spaces can therefore clear all seven from a pipe.
+Through `StockTransfer.insert` the same offer credits two. The caller keeps five.
+Use the same scope on both the simulated and the actual transfer.
+
+For a tank use `StockTransfer.preserve(tank::amount)` for the count and wrap the
+fluid quote and payment too. This keeps a machine's Creative sample private. Use
+the [reservation hook](../../docs/standard.md#liquid-payments) for a tank with
+an output-only face or old stock above its current limit. Recheck access on the
+original face. A successful direct transfer reports only the final accepted mB.
+
 ## Recognise a native inventory
 
 A partner may attach a native `ItemStackItemContainer` to an item that
@@ -113,7 +128,7 @@ var finish = FinishPresets.register("Trial:Quayside", "Quayside",
   original provider to regain access. Avoid changing a live definition until
   the affected fittings have been removed in game.
 * **Compaction.** Register two or three distinct forms, smallest first, with
-  one whole-number ratio from 2 to 64 per step. Overlapping chains are refused.
+  one whole-number ratio from 2 to 1,000 per step. Overlapping registrations are refused.
   The test deposits three bundles of four and one loose pearl. Removing the
   recipe or registering a price of five leaves 13 base units accessible. After
   taking three loose pearls and restoring the original ratio, ten remain.
@@ -121,6 +136,14 @@ var finish = FinishPresets.register("Trial:Quayside", "Quayside",
   Closing a retired registration twice leaves any later replacement active.
   A change of recipe, portable inventory rule or fitting registration also
   expires earlier catalogue observations.
+  Stowage also recognises direct reversible recipes with exactly one plain input
+  and one plain output at a common crafting bench. Both directions must agree
+  on the price. The server checks the actual recipe outputs, including the
+  Farming Bench exchange of 100 Life Essence for one Concentrated Life Essence.
+  No extra cost, processing time, knowledge unlock, tier upgrade, chance roll
+  or by-product may be required. A fork, cycle or fourth form stops discovery.
+  Explicit registrations have priority. An incompatible replacement cannot
+  redeem an earlier drawer balance at a different price.
 * **Finishes.** Specify exact block IDs, a valid ingredient and a supported
   design. The offer is available while the ingredient and provider exist.
   A quote belongs to one registration. Review the cost again after a reload.

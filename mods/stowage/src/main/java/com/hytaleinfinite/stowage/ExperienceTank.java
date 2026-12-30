@@ -55,7 +55,7 @@ final class ExperienceTank {
         return view == null ? null : new Tank(null, port, view);
     }
 
-    private static ExperienceProvider.Liquid liquid(ExperienceProvider provider) {
+    static ExperienceProvider.Liquid liquid(ExperienceProvider provider) {
         var fluid = provider == null ? null : provider.liquid();
         return fluid != null && fluid.provider().equals(provider.name()) ? fluid : null;
     }

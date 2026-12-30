@@ -115,10 +115,30 @@ public final class BlockMotion {
         seats = provider;
     }
 
+    /** Blocks in a half-open box. The upper bounds are outside the selection. */
+    public record LoadArea(int x, int y, int z, int endX, int endY, int endZ) implements LongPredicate {
+        @Override public boolean test(long pos) {
+            int a = BlockPos.x(pos), b = BlockPos.y(pos), c = BlockPos.z(pos);
+            return a >= x && a < endX && b >= y && b < endY && c >= z && c < endZ;
+        }
+    }
+
     /** A load can include ordinary blocks with no component of their own, even while stationary. */
     @FunctionalInterface
     public interface LoadCheck {
         boolean includes(World world, long pos);
+
+        /** Providers with indexed positions can test those directly, including occupied air. */
+        default boolean intersects(World world, LoadArea area) {
+            for (int y = area.y; y < area.endY; y++) {
+                for (int z = area.z; z < area.endZ; z++) {
+                    for (int x = area.x; x < area.endX; x++) {
+                        if (includes(world, BlockPos.pack(x, y, z))) return true;
+                    }
+                }
+            }
+            return false;
+        }
     }
 
     @Nullable private static LoadCheck loadCheck;
@@ -126,6 +146,11 @@ public final class BlockMotion {
     public static void registerLoadCheck(@Nonnull LoadCheck provider) {
         if (loadCheck != null) throw new IllegalStateException("Load provider already installed");
         loadCheck = provider;
+    }
+
+    /** Check a whole selection on the world's thread before moving it. */
+    public static boolean intersectsLoad(World world, LoadArea area) {
+        return loadCheck != null && loadCheck.intersects(world, area);
     }
 
     /** Check the packed cell on the world thread before removing it independently. */

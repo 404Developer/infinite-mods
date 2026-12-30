@@ -67,7 +67,7 @@
         "Weight": 1
       }
     ],
-    "VariantRotation": "NESW",
+    "VariantRotation": "All",
     "BlockSoundSetId": "Wood",
     "BlockParticleSetId": "Wood",
     "ParticleColor": "#B87333",
@@ -1345,6 +1345,384 @@
           "State": {
             "Definitions": {
               "Default_Finish_Frame_Tropicalwood": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Frame_Tropicalwood"
+            }
+          }
+        },
+        "Default_Finish_Panels_LLL": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_LLL.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_LLL": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_LLL"
+            }
+          }
+        },
+        "Default_Finish_Panels_LLB": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_LLB.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_LLB": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_LLB"
+            }
+          }
+        },
+        "Default_Finish_Panels_LLR": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_LLR.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_LLR": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_LLR"
+            }
+          }
+        },
+        "Default_Finish_Panels_LBL": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_LBL.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_LBL": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_LBL"
+            }
+          }
+        },
+        "Default_Finish_Panels_LBB": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_LBB.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_LBB": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_LBB"
+            }
+          }
+        },
+        "Default_Finish_Panels_LBR": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_LBR.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_LBR": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_LBR"
+            }
+          }
+        },
+        "Default_Finish_Panels_LRL": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_LRL.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_LRL": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_LRL"
+            }
+          }
+        },
+        "Default_Finish_Panels_LRB": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_LRB.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_LRB": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_LRB"
+            }
+          }
+        },
+        "Default_Finish_Panels_LRR": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_LRR.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_LRR": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_LRR"
+            }
+          }
+        },
+        "Default_Finish_Panels_BLL": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_BLL.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_BLL": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_BLL"
+            }
+          }
+        },
+        "Default_Finish_Panels_BLB": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_BLB.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_BLB": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_BLB"
+            }
+          }
+        },
+        "Default_Finish_Panels_BLR": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_BLR.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_BLR": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_BLR"
+            }
+          }
+        },
+        "Default_Finish_Panels_BBL": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_BBL.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_BBL": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_BBL"
+            }
+          }
+        },
+        "Default_Finish_Panels_BBB": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_BBB.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_BBB": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_BBB"
+            }
+          }
+        },
+        "Default_Finish_Panels_BBR": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_BBR.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_BBR": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_BBR"
+            }
+          }
+        },
+        "Default_Finish_Panels_BRL": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_BRL.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_BRL": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_BRL"
+            }
+          }
+        },
+        "Default_Finish_Panels_BRB": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_BRB.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_BRB": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_BRB"
+            }
+          }
+        },
+        "Default_Finish_Panels_BRR": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_BRR.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_BRR": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_BRR"
+            }
+          }
+        },
+        "Default_Finish_Panels_RLL": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_RLL.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_RLL": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_RLL"
+            }
+          }
+        },
+        "Default_Finish_Panels_RLB": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_RLB.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_RLB": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_RLB"
+            }
+          }
+        },
+        "Default_Finish_Panels_RLR": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_RLR.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_RLR": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_RLR"
+            }
+          }
+        },
+        "Default_Finish_Panels_RBL": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_RBL.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_RBL": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_RBL"
+            }
+          }
+        },
+        "Default_Finish_Panels_RBB": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_RBB.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_RBB": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_RBB"
+            }
+          }
+        },
+        "Default_Finish_Panels_RBR": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_RBR.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_RBR": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_RBR"
+            }
+          }
+        },
+        "Default_Finish_Panels_RRL": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_RRL.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_RRL": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_RRL"
+            }
+          }
+        },
+        "Default_Finish_Panels_RRB": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_RRB.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_RRB": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_RRB"
+            }
+          }
+        },
+        "Default_Finish_Panels_RRR": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Iron_Limited_Barrel_1_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Panels_RRR.png",
+              "Weight": 1
+            }
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Panels_RRR": "*Stowage_Iron_Limited_Barrel_1_State_Definitions_Default_Finish_Panels_RRR"
             }
           }
         }

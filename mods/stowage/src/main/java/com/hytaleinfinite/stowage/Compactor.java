@@ -32,7 +32,7 @@ final class Compactor {
         view.visible("#RigOption4", advanced);
         view.text("#RigOption4Text", felt ? "Disable felt" : "Allow 4 bales to felt");
         view.text("#RigOption5Text", "Manual only");
-        view.text("#RigOptionHint", advanced ? (felt ? "Felt enabled. This is irreversible." : "4 or 9. Felt cannot be reversed.")
+        view.text("#RigOptionHint", advanced ? (felt ? "Felt enabled. This is irreversible." : "Exact reversible recipes only.")
             : "Reversible batches of four only.");
     }
 
@@ -65,11 +65,12 @@ final class Compactor {
             return Cargo.automatic(target) ? new Batch(sample,4,target,1) : null;
         }
         int ratio = chain.ratios().get(Math.min(here,next));
-        if (ratio != 4 && !(ratio == 9 && advanced)) return null;
+        if (ratio != 4 && !advanced) return null;
         return new Batch(sample,unpack ? 1 : ratio,new ItemStack(chain.items().get(next)),unpack ? ratio : 1);
     }
 
-    private static int pay(SimpleItemContainer items, IntPredicate blocked, Batch batch, boolean unpack, StackSpace space) {
+    private static int pay(SimpleItemContainer items, IntPredicate blocked, Batch batch, boolean unpack,
+                           StackSpace space, Cabinet limited) {
         long amount = 0;
         for (short i = 0; i < items.getCapacity(); i++) {
             var s = items.getItemStack(i);
@@ -78,8 +79,11 @@ final class Compactor {
         int groups = (int)Math.min(unpack ? 1 : Integer.MAX_VALUE / batch.need, amount / batch.need);
         if (groups == 0) return 0;
         int remaining = groups * batch.need;
-        var trial = items.clone();
-        var reserve = space == null ? null : space.copy();
+        // A limited barrel has one variant per front. Re-evaluate each front
+        // after paying the ingredients, including locks on newly empty fronts.
+        var barrel = limited == null ? null : limited.clone();
+        var trial = barrel == null ? items.clone() : barrel.items();
+        var reserve = barrel != null ? barrel.space() : space == null ? null : space.copy();
         for (short i = (short)(trial.getCapacity()-1); i>=0 && remaining>0; i--) {
             var s = trial.getItemStack(i);
             if (blocked.test(i) || !Cargo.same(s,batch.input)) continue;
@@ -89,9 +93,16 @@ final class Compactor {
         }
         if (remaining != 0) return 0;
         int left = groups * batch.produced;
-        if (reserve != null) {
+        if (barrel != null) {
+            for (int rank = 0; rank <= 2 && left > 0; rank++) {
+                for (int part = 0; part < barrel.spec().compartments() && left > 0; part++) {
+                    if (barrel.priority(part, batch.output) == rank)
+                        left -= barrel.receive(part, batch.output, left);
+                }
+            }
+            if (left != 0 || !barrel.intact()) return 0;
+        } else if (reserve != null) {
             if (reserve.offer(trial, batch.output, left, blocked, false) != left) return 0;
-            space.adopt(reserve);
             left = 0;
         }
         while (left>0) {
@@ -99,6 +110,7 @@ final class Compactor {
             if (n <= 0 || Cargo.insert(trial,batch.output.withQuantity(n),blocked,false) != n) return 0;
             left -= n;
         }
+        if (space != null) space.adopt(reserve);
         for (short i=0; i<trial.getCapacity(); i++) {
             if (!blocked.test(i) && trial.getItemStack(i) != items.getItemStack(i))
                 items.setItemStackForSlot(i,trial.getItemStack(i),false);
@@ -109,18 +121,23 @@ final class Compactor {
     /** Operate on the incoming chain, never unrelated contents. */
     static void after(FittingRule rule, boolean advanced, SimpleItemContainer stock, IntPredicate blocked,
                       ItemStack sample, boolean byHand, StackSpace space) {
+        after(rule, advanced, stock, blocked, sample, byHand, space, null);
+    }
+
+    static void after(FittingRule rule, boolean advanced, SimpleItemContainer stock, IntPredicate blocked,
+                      ItemStack sample, boolean byHand, StackSpace space, Cabinet limited) {
         if (rule == null || rule.paused || rule.press == null || !(byHand ? rule.press.hand : rule.press.automatic)) return;
-        rule.press.run(rule,advanced,stock,blocked,sample,false,space);
+        rule.press.run(rule,advanced,stock,blocked,sample,false,space,limited);
     }
 
     private int run(FittingRule rule, boolean advanced, SimpleItemContainer stock, IntPredicate blocked,
-                    ItemStack sample, boolean unpack, StackSpace space) {
+                    ItemStack sample, boolean unpack, StackSpace space, Cabinet limited) {
         if (!rule.matches(sample,stock)) return 0;
         int total = 0;
         for (int step = 0; step < 3; step++) {
             var batch = exchange(sample,advanced,unpack);
             if (batch == null) break;
-            int groups = pay(stock,blocked,batch,unpack,space);
+            int groups = pay(stock,blocked,batch,unpack,space,limited);
             if (groups == 0) break;
             total = (int)Math.min(Integer.MAX_VALUE, (long)total + groups);
             if (unpack) break;
@@ -134,6 +151,11 @@ final class Compactor {
     }
 
     static int operate(ItemStack module, SimpleItemContainer items, IntPredicate blocked, boolean unpack, StackSpace space) {
+        return operate(module, items, blocked, unpack, space, null);
+    }
+
+    static int operate(ItemStack module, SimpleItemContainer items, IntPredicate blocked, boolean unpack,
+                       StackSpace space, Cabinet limited) {
         var rule = FittingRule.read(module);
         if (rule == null || rule.press == null || rule.paused) return 0;
         boolean advanced = Fitting.COMPACTOR.advanced(module);
@@ -141,7 +163,7 @@ final class Compactor {
         int total = 0;
         for (var sample : Containers.stacks(items)) {
             if (!new ItemStack(sample.getItemId(),sample.getQuantity()).equals(sample) || !names.add(sample.getItemId())) continue;
-            total = (int)Math.min(Integer.MAX_VALUE, (long)total + rule.press.run(rule,advanced,items,blocked,sample,unpack,space));
+            total = (int)Math.min(Integer.MAX_VALUE, (long)total + rule.press.run(rule,advanced,items,blocked,sample,unpack,space,limited));
             if (unpack && total > 0) break;
         }
         return total;

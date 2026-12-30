@@ -1,8 +1,16 @@
 # Infinite Stowage
 
 **Unreleased workshop build** for Hytale 0.8.x. The plugin ID is `Infinite:Stowage`.
-It needs Infinite API 0.9.0. Use the API built from this branch for recognition of portable
-storage by other mods. No other Infinite mod is required to play.
+Build it with Infinite API **0.10.0**. No other Infinite mod is required to play.
+The published 0.9.0 API is missing required methods. Each older .4 preview also
+bundled a different development API under that number. Never mix their jars.
+
+**Preview .4 can lose stored items.** Test only in disposable worlds. If a mod was
+removed or a stack size changed, leave storage untouched. Stop the server, back up
+the worlds, players and plugin data together and restore the matching definitions.
+Read the [safety and parity review](../../docs/stowage/parity.md) before testing.
+The current [server settings](SERVER.md) cover carry rules, capacity and transfer rates.
+For an interrupted link or Echo payment, see [shared storage recovery](SHARED.md).
 
 See the [family workshop](PARTNERS.md) for Kinetic, Circuitry, Signals, Rootstock and Glyph.
 The [add-on guide](INTEROP.md) covers independent providers, optional fittings, recipes and save recovery.
@@ -26,18 +34,31 @@ for checksums, co-op steps and recovery.
 ## Open and equip a pack
 
 **I** opens the held pack, then the worn pack, then the first pack in the hotbar or pockets.
-**L** pauses or enables the first socket. Give each key a deliberate press. Rebind these actions in the game's controls if you have saved bindings from an earlier preview.
+**L** pauses or enables the first socket. The other six **Toggle Fitting** actions start unbound in Controls. Assign keys to the ones you use. Give each key a deliberate press.
+Choose **All packs** to preview a carried bag or stash loose supplies in it. In Move, right-click a pack in your belt or pockets to open it directly.
 Hold a pack and press Secondary to open it without a shortcut. A Return Tag still opens the worn pack with Primary.
 The tooltip shows its name, slot use, fittings, gauges and the first three stacks. A third-party display override takes precedence.
 
-In **Fittings**, click **Canvas** to preview a colour and its cost, then press **Dye**.
-Madder, Saffron and Indigo each take one corresponding common flower. Amber takes red and yellow,
-Fern takes blue and yellow, and Heather takes red and blue. Select Original and press **Wash** to spend one Fibre.
-Carry or wear the pack to edit its canvas. Its hardware, identity, contents and settings survive. A second press on the same colour is free.
+In **Fittings**, set [Body and Trim](APPEARANCE.md#wear-two-colours) independently. Check the bill, then press **Apply**.
+Madder, Saffron and Indigo each take one common flower of the corresponding colour. Amber takes red and yellow,
+Fern takes blue and yellow, and Heather takes red and blue. Choosing Original for both shows **Wash**.
+Pay one Fibre per washed surface. Carry or wear the pack to edit it. Its hardware, identity, contents and settings survive. Matching colours are free.
 
-A **Tool Selector** uses **Y** to find the strongest available gathering tool for the targeted block or a weapon for a creature.
+**Sort and search** opens a private view of the carried, worn, inner or placed pack.
+Type a name, item ID, `@source` or `#tag`. A match always points back to its original slot.
+Click a result and choose **Take stack** or **Take one**. Right-click takes one directly.
+Choose **Sort by** to cycle through name, source, count and tag. **Sort pack** covers all pages.
+Protected, skipped, remembered and service positions stay in place, as do nested packs.
+**Remember sample** gives returning supplies a preferred position. The teal sample left in an
+empty slot has no inventory value. **Skip in sort** keeps a slot fixed without protecting it
+from transfers. Clear these settings before fitting equipment that needs those last rows.
+
+An active **Tool Selector** checks the server's aim on a primary mouse press. It compares
+effective gathering power for blocks and basic attack damage for creatures, then remaining
+condition. An exact tie keeps the current tool. **Y** requests the same comparison on the active pack.
 Hold a tool or select an empty hotbar slot. To choose manually, press **I**, choose the selector in **Fittings** and
 right-click a tool in cargo. Protected slots, broken items and filters are respected. The advanced version adds the wider filter set.
+The server tests cover hand selection. First-hit timing in the graphical client remains a playtest check.
 
 | Fitting | Standard | Advanced | Cost to the grid |
 | --- | --- | --- | --- |
@@ -130,9 +151,16 @@ Use a kit of any higher tier to skip grades. A paired chest costs one kit per ha
 - Equip a pack in the chest armour slot. It gives no armour and occupies the same slot as a chest piece.
   Press **Primary** with a Return Tag to open it. With several packs, a held pack takes priority,
   then the worn pack, the first pack on the hotbar and finally the first one in ordinary storage.
-- Fit **Refill** and choose **Refill matching hotbar stacks**. It tops up each existing stack
-  from unprotected pack slots to its list target, or a normal stack if unlisted. It leaves empty
-  hotbar slots alone. Seven sockets are available at the top tier, with four distinct fittings so far.
+- **Refill matching hotbar stacks** still tops up existing stacks from unprotected cargo.
+  To replenish an exhausted slot automatically, open **Fittings**, select Refill and click
+  a supply to add its sample. A positive sample starts automatic checks every five ticks.
+  A packing-list entry alone sets the target quantity. Unlisted supplies use a native stack.
+  Each pack tries the matching stack, the last slot used for that variant, then a spare slot.
+  A placed pack can also supply a permitted player within three blocks.
+- On **Advanced Refill**, right-click a sample to cycle through automatic placement,
+  hotbar 1–9, pockets (P) and the active hand (H). A different item already in that
+  slot stays there. Click a sample normally to clear it. Pause the fitting while
+  preparing an exact Return Tag quote or changing several rules together.
 - Press **Primary** with the pack itself to place it. Use the block to edit it. Pipes can use
   unprotected cargo while it is placed. Select **Lift pack into inventory** with room to spare,
   or break it to recover a single pack. Lift it before applying a kit.
@@ -147,30 +175,39 @@ words with `@source` for a mod or ID prefix and `#tag` for a tag or category. Fo
 count or tag. Tag order uses the first tag key alphabetically, falling back to category.
 
 - **Chests** need clear lids. Place two matching chests side by side facing the same way,
-  choose **Join chest** and switch trays with **Other half**. **Split pair** keeps each half's stock.
+  choose **Join chest** and search or sort through both halves in one grid. **Other half**
+  puts the second tray first. Fittings and [Store Card layouts](WORKSHOP.md#copy-tray-settings-with-a-store-card)
+  belong to the selected half. **Split pair** keeps each half's stock.
 - **Barrels** work under a solid roof. **Turn** changes the orientation. Choose oak or cedar
   and an inset or flat head. Divided barrels and item drawers have one to four independent fronts.
   Aim at a front or select it in the screen. Its lock, sample icon, count and fill display are independent.
-- **Travel Trunks** open in the hand with **Primary**. Place one to use its ports and break it
-  to carry the contents away. For other stores, split any pair, hold tape and choose **Pack up**.
-  Reinforced Tape makes four seals. A store with over 27 occupied slots tries to seal on break.
-  If the contents cannot be encoded, breaking releases them separately.
+- **Travel Trunks** open in the hand with **Primary**. Right-click another carried trunk
+  to switch views. To stash supplies from **All packs**, select the supplies, then the trunk.
+  Place a trunk to use its ports and break it to carry the contents away.
+- For other stores, split any pair, unlink the store, hold tape and choose **Pack up**.
+  The Reinforced Tape recipe yields four seals. Breaking a plain, unconfigured store can
+  drop up to 27 stacks separately. A larger or customised store keeps its contents together.
+  If the contents cannot be read safely, keep the recovery item and back up the worlds,
+  players and plugin data together before restoring the missing definitions.
+- To [upgrade a packed store or fit a carried pack](REFITTING.md), hold the kit or fitting
+  and press **Primary**. Select the destination in your belt or pockets and review the cost.
+  At a placed store **Secondary** previews a kit upgrade or installs a compatible fitting immediately.
 
 ### Use the drawer front
 
-Stand in front of the store. Aim at a compartment and press **Use** to open
+Stand in front of the store. Aim at a compartment and press **Use** with an empty hand to open
 that part of the menu. This also works on a divided Fluid Drawer. You can
 still select the compartment on screen.
 
-In Adventure mode you can move items directly on an ordinary Drawer or
-limited barrel within six blocks. **Crouch and Use** the front with ordinary
-supplies selected to put them in, or with an empty hand to take them out.
-Aim at the pull for one item. Aim at the wood for the held stack or up to
-one normal stack on withdrawal. A message gives the front number and amount.
-Locks, claims and available space still apply. The shortcut leaves excess
-supplies in your hand even with a disposal fitting installed.
+In Adventure mode you can move items directly on an item drawer, press or
+limited barrel within six blocks, including [floor and ceiling faces](WORKSHOP.md#using-a-drawer-face).
+Hit the front empty-handed for one item or crouch and hit for a stack.
+Use the wood with an ordinary stack to start or top up a front. Repeat
+within 300 ms to store matching supplies from pockets and hotbar.
+**Crouch + Use** puts in or takes a stack, or one item at the pull.
+Locks, claims and available space still apply. Surplus stays in your hand.
 
-Use the menu for tools, compacting recipes, shared stores and Echo channels.
+Use the menu for tools, shared stores and Echo channels.
 The shortcut cannot move liquids. Check **Controls** for the count and fill
 settings. A locked empty compartment can still show its sample and zero.
 The fill bar has eight segments. Only a full compartment lights the last one.
@@ -208,8 +245,10 @@ when you press **Sort**. Sorting changes the physical tray for everyone.
   its preset name and choose **Replace oldest** to confirm, or go back to keep it.
 - Hold a **Store Card** and select **Write card**. Replacing an existing preset takes a
   second click. Another player can **Read card** to preview it, then choose **Use here**
-  or **Set my default**. The card carries only the preset name and options. Your typed
-  search, inventory, store identity and permissions stay private.
+  or **Set my default**. Your typed search, inventory, store identity and permissions stay private.
+- **Save slots** and **Import slots** copy a [tray layout](WORKSHOP.md#copy-tray-settings-with-a-store-card)
+  separately on the same card. Check the destination before confirming. This replaces
+  reservations, samples, sort exclusions and display position without moving any items.
 
 ### Decorate a store
 
@@ -232,10 +271,13 @@ if the workshop changes. Only changed surfaces cost materials from your hotbar a
 
 ### Store liquids
 
-Stack cisterns of one tier vertically. A column fills from the bottom and drains from the top.
+Stack up to five matching cisterns vertically. A column fills from the bottom and drains from the top.
+Use [Upgrade bank](COLUMNS.md#upgrade-a-working-cistern) with one higher-tier kit per section.
+The column shares its Stack, Pump, Experience Pump and Disposal fittings.
 Breaking a section returns the liquid in that section. Placing it back joins compatible neighbours.
 Different liquids stay separate. Fluid Drawers divide 32,000 mB evenly across one, two or four cells.
-Hold a supported container, use a vessel and select **Pour** or **Fill** for one container at a time.
+In Adventure mode, **Use** a cistern with a supported container to exchange one measure.
+Use **Crouch + Use** to choose **Pour** or **Fill** manually. Select a cell first on a Fluid Drawer.
 Lock a filled drawer to remember the liquid after draining it.
 
 Hold packing tape and open the vessel. **Pack column** spends one tape per section.
@@ -250,9 +292,9 @@ Open **Fittings** on a pack, chest, barrel or placed Travel Trunk. Each chest ha
 
 Select a socket to pause, enable or move its fitting. Paused fittings keep their settings and occupy their socket. An Input Filter checks incoming items. An Output Filter checks automation and supply transfers. Select an item to copy a sample without consuming it. Click the sample to clear it. **Restore default filter** clears the list and restores the fitting's usual behaviour.
 
-Basic filters take four samples. Cycle through default, exact stack, item type and existing stock. Advanced filters take nine and can compare category, source mod, item data, wear or shared tags. An empty allow list blocks everything and an empty deny list permits everything. A default Pickup uses matching stock or a pack's packing list. A Magnet looks up to four blocks away, or eight with the advanced fitting.
+Ordinary filters take nine samples. Advanced filters take sixteen. Refill takes six or twelve, Tool Selector eight and Consumable four or eight. A ninth sample from an older eight-slot fitting still works until cleared. Cycle through default, exact stack, item type and existing stock. Advanced filters can also compare category, source mod, item data, wear or shared tags. An empty allow list blocks everything and an empty deny list permits everything. A default Pickup uses matching stock or a pack's packing list. A Magnet looks up to four blocks away, or eight with the advanced fitting.
 
-Rename a pack in **Fittings**. Empty the name to restore the tier name. A Nesting fitting allows a single level of inner packs. In Move, click a pack to insert it, right-click its cargo slot to open it and choose **Outer pack** to return. The Nesting fitting chooses which pack tries Pickup first. Remove the inner packs before pausing or removing Nesting. A protected inner slot is skipped by automatic pickup.
+Rename a pack in **Fittings**. Empty the name to restore the tier name. A Nesting fitting allows a single level of inner packs. In Move, click a pack to insert it, right-click its cargo slot to open it and choose **Outer pack** to return. Nesting sets the order of [automatic work and cargo sharing](PERSONAL.md#pick-up-supplies). Remove the inner packs before pausing or removing Nesting. Protect an inner slot to keep its pack out of automatic work.
 
 A Protection fitting prevents ordinary damage and breaking while placed. Use **Lift** to recover the pack. A dropped fitted pack receives invulnerability and loses its despawn timer. This does not change the world's death rules.
 
@@ -293,6 +335,14 @@ and cannot share a tray.
 4. Empty the group, then click any of its slots in Compression settings
    to release it. Release all groups before removing the fitting.
 
+For a limited barrel, start at a stocked front with at least one following
+front. In **Fittings** select Compression and click a stocked slot. Each
+price takes one entire front. A two-front Copper run offers bars and bundles.
+A third front adds crates. Existing stacks must all belong to the chain,
+and each type lock must agree with the form on that front. A fourth front
+can still hold a separate material. Upgrading the barrel keeps its balance
+and the same front numbers.
+
 Fibre and its bale use two slots at four to one. Copper, iron and gold
 use three at nine to one per step. You can link different materials on
 the same tray. A group can span pages. The upper limit is the sum of the
@@ -304,10 +354,12 @@ the saved balance again.
 
 ### Change the stack limit
 
-Craft one fitting at a Workbench under Tinkering. Choose **Fittings** and
-click the new module to install it or replace the existing stack fitting.
-The previous fitting comes back to you. Each half of a joined chest has
-its own fitting. A divided barrel keeps each front separate.
+Craft each fitting at a Workbench under Tinkering. Choose **Fittings** and
+click the new module to install it. Fit up to two per chest half, barrel or
+Travel Trunk, three per pack, or as many as there are sockets on a limited
+barrel. A paused fitting still takes up a socket. With no room for another
+stack fitting, a different one replaces the first and returns it to you.
+Each front retains its own stock.
 
 | Host | Multipliers |
 | --- | --- |
@@ -315,7 +367,8 @@ its own fitting. A divided barrel keeps each front separate.
 | Carried or placed pack | ×1.5, ×2, ×4, ×8, ×16 |
 | Both | Extreme, ÷8, ÷16, ÷32 |
 
-Round down to whole items, with at least one item per slot. For example,
+Multiply all active factors before rounding down to whole items, with at least one item per slot.
+Two ×1.5 fittings and a ×2 fitting give 112 copper from a base of 25. For comparison,
 a normal stack of 25 copper becomes 37 at ×1.5 or three at ÷8. Extreme
 supports 2,147,483,647 stackable items per slot, with the same maximum
 per limited barrel front. Tools and other unique items stay single. The
@@ -351,11 +404,11 @@ when its players are meant to have an unlimited source.
 4. **Return seed to cargo** releases the original once. Make room and check
    the input filter first. Remove the fitting after returning its seed.
 
-A broken fitted store packs the original seed with the fitting. A controller,
-pipe, Return Tag or network catalogue can count and spend the ordinary stock
-only. The seed and its copies are unavailable through automation. Put any
-copies you want to share into a store yourself. The survival recipe will
-remain disabled until the pack's economy has been reviewed.
+A broken fitted store packs the original seed with the fitting. A Creative
+operator can explicitly [enable machine copies](WORKSHOP.md#machine-copies)
+at a placed pack or store. Paid orders, Return Tags and catalogues still
+see only the ordinary stock. The Adventure fitting stays manual and its
+recipe remains disabled pending an economy review.
 
 A server can give `stowage.supply.survival` to one player or to a group.
 A group grant applies only to its members. Removing the grant takes effect
@@ -423,16 +476,21 @@ space, permissions, recovery and the two ways to find a stocked pack.
 Fit **Disposal** or **Advanced Disposal**. Both start disarmed. Copy a
 stackable sample to the allow list. A deny list, a default or existing-stock
 rule, a filled bucket, gear or portable storage cannot be armed. Choose
-**Deletion settings**. Enable manual deposits, the host's Pickup and Magnet
-collectors, or both. **Overflow only** keeps what fits. **Discard all matches**
-destroys the selected incoming items even if the tray has room.
+**Deletion settings**. Choose **Manual** for hand deposits, **Collector** for
+Pickup and Magnet, or **Ports** for automation. You can combine sources.
+**Overflow only** keeps what fits. **Discard all matches** destroys the selected
+incoming items even if the tray has room and switches **Ports** off. Selecting
+**Ports** always switches back to **Overflow only**.
 
 Choose **Review rule** to see the comparison, source and samples. Choose the
 separate **Confirm deletion** button to arm it. A second click on the review
 button cancels. Changing a filter, changing a source or installing the fitting
 elsewhere disarms it. Stock already in the tray stays put. A direct manual
-deposit reports the amounts discarded and stored. Bulk commands, Return Tag,
-pipe and network ports only count actual storage.
+deposit reports the amounts discarded and stored. Bulk menu commands and the
+Return Tag do not enable Stowage disposal. A reviewed **Ports** rule also
+applies to placed packs and controller inputs. An existing approval for
+manual deposits or collectors never enables a pipe. See the [drawer controls](WORKSHOP.md#utility-sockets)
+for item and liquid drawer overflow.
 
 ### Move supplies on a timer
 
@@ -443,7 +501,9 @@ and bottom, batches of one or four, and intervals of 30 or 100 ticks. The
 advanced model adds four horizontal faces, 16 or 64 items and a 10-tick setting.
 Each pulse attempts one outgoing batch before one incoming batch.
 
-A **Pump** starts with its sides closed. In a placed pack, fit a Reservoir too.
+A **Pump** starts with its sides closed. In a pack, fit a Reservoir too.
+Use [Transfer settings → Hand and world](PERSONAL.md#pump-a-bucket-or-a-source) for buckets and liquid sources.
+A freshly installed Advanced Pump drains held containers by default. Both grades start with world transfers off.
 Choose an intake to fill it or an outlet to drain it. In a chest, barrel or
 placed Travel Trunk, set an intake and a different outlet between two tanks.
 The store relays the liquid directly. Use 250 or 500 mB per pulse. An advanced
@@ -452,7 +512,7 @@ pump adds 1,000 and 4,000 mB and the 10-tick interval.
 Advanced models accept a sample on each selected face. Click an item for a
 hopper or a filled container for a pump. **Common filters** still apply on
 every side. The store's port settings and claims can also refuse a transfer.
-**Close all sides** stops movement and keeps the samples.
+**Close all sides** keeps the samples. On a pack, use **Stop all pumping** to turn off hands, sources and faces together.
 
 See [drawer fittings and tray controls](WORKSHOP.md) for the separate bulk storage options.
 

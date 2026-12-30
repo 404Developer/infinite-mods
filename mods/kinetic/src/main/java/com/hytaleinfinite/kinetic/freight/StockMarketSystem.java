@@ -17,6 +17,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.StockTransfer;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
@@ -272,7 +273,7 @@ public final class StockMarketSystem {
             int limit = Math.min(m.sample.getItem().getMaxStack(), Parcel.LIMIT);
             int deficit = Math.min(Parcel.SLOTS * limit, m.target - m.current - m.pending);
             if (deficit <= 0) return "Awaiting delivery";
-            int room = stock.canInsert() ? stock.insert(m.sample.withQuantity(deficit + m.pending), true) - m.pending : 0;
+            int room = stock.canInsert() ? StockTransfer.insert(stock, m.sample.withQuantity(deficit + m.pending), true) - m.pending : 0;
             if (room <= 0) return m.blocked = "No room in store";
             long back = BlockPos.offset(pos, FreightSystem.front(world, pos).opposite());
             long base = stock.storageBase(Blocks.base(world, x(back), y(back), z(back)));

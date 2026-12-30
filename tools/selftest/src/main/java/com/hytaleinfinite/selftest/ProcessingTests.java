@@ -267,6 +267,9 @@ final class ProcessingTests {
                 a.click("WorkOpen");
                 paused = shell(other);
                 bag(b,"Nesting",paused);
+                var outer = Pack.read(shell(other));
+                test(outer.protect(0), "Protect nested processor");
+                set(other,0,outer.write(shell(other)));
             }
             case 116 -> a.type("WorkFind","bar copper");
             case 120,124 -> a.click("WorkRun");
@@ -277,20 +280,31 @@ final class ProcessingTests {
             case 175 -> {
                 test(a.hasPage() && count(bar,COPPER) == 2 && count(bar,STICK) == 3, "Portable time advances with recipe page open");
                 a.dismiss();
+                var outer = Pack.read(shell(other));
+                test(paused.equals(outer.items().getItemStack((short)0)) && !outer.protect(0) && !outer.protectedSlot(0),
+                    "Protected child preserves the entire paid order without ticking");
+                set(other,0,outer.write(shell(other)));
             }
             case 212 -> {
                 var child = Pack.read(shell(other)).items().getItemStack((short) 0);
-                test(paused.equals(child) && Pack.read(child).total(new ItemStack(FISH)) == 2,
-                    "Nested order cannot process items even though its carrier is active");
-                set(other,0,child);
+                var inner = Pack.read(child);
+                test(!paused.equals(child) && inner.id().equals(Pack.read(paused).id())
+                    && inner.total(new ItemStack(FISH)) + inner.total(new ItemStack(MEAL)) == 2,
+                    "Live Nesting advances the same child's work order and conserves both fish");
             }
             case 260 -> test(stock(X,INGOT) == 2 && stock(X,STICK) == 0 && stock(X,COAL) == 1, "Second blast charges and returns charcoal");
             case 308 -> test(count(bar,COPPER) == 2 && count(bar,BAR) == 0 && count(bar,STICK) == 3, "Seven loaded seconds required");
             case 382 -> {
                 test(count(bar,COPPER) == 1 && count(bar,BAR) == 1 && count(bar,STICK) == 1 && count(bar,COAL) == 1,
                     "Manual blast spends two sticks and stops with the other ore intact");
-                test(count(other,FISH) == 0 && count(other,MEAL) == 2 && count(other,STICK) == 0,
-                    "Two smoker batches use the same four seconds of fuel");
+                var outer = Pack.read(shell(other));
+                var child = outer.items().getItemStack((short)0);
+                var grilled = Pack.read(child);
+                test(grilled.id().equals(Pack.read(paused).id()) && grilled.total(new ItemStack(FISH)) == 0
+                    && grilled.total(new ItemStack(MEAL)) == 2 && grilled.total(new ItemStack(STICK)) == 0
+                    && count(other,MEAL)==0 && count(other,STICK)==0,
+                    "Both nested batches share four seconds of fuel and credit only their owner");
+                set(other,0,child);
             }
         }
     }

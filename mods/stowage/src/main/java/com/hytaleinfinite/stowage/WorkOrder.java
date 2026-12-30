@@ -40,6 +40,14 @@ final class WorkOrder {
 
     boolean running() { return owner != null; }
 
+    // Detaching a running job would strand its timer at the old host.
+    // Pausing suspends the timer only. Stop releases it without losing heat or grid pins.
+    static boolean busy(ItemStack module) {
+        if (!role(Fitting.type(module))) return false;
+        var rule = FittingRule.read(module);
+        return rule == null || rule.work == null || rule.work.running();
+    }
+
     boolean valid(ItemStack module) {
         var kind = Fitting.type(module);
         if (!role(kind) || recipe == null || recipe.length() > 512 || grid == null || grid.length != 9

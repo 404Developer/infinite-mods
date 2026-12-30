@@ -31,16 +31,22 @@ public final class StorePage extends BlockScreen {
 
     private enum Tool { MOVE, LIST, PROTECT }
     private static final List<String> EDIT = List.of("Back", "Next", "Move", "ListMode", "Guard",
-        "Less", "More", "Sixteen", "Max", "Clear", "Refill", "Lift");
+        "Less", "More", "Sixteen", "Max", "Clear", "Refill", "Lift",
+        "BrowsePacks", "BrowseWorn", "BrowseHere", "BrowseCancel", "BrowseOpen");
     private static final List<String> ACTIONS = List.of("Back", "Next", "Bind", "Stow", "Restock",
         "Both", "Earlier", "Later", "Confirm", "Controls");
-    private static final List<String> GRIDS = List.of("Cargo", "Pockets", "Belt", "List", "Sockets", "RigSockets", "RigSamples", "WildSockets", "ReelSlots", "WorkGrid");
+    private static final List<String> GRIDS = List.of("Cargo", "Pockets", "Belt", "List", "Sockets", "RigSockets", "RigSamples", "WildSockets", "ReelSlots", "WorkGrid", "ServiceBill");
 
     private final Wall wall;
     private final PlacedPack placed;
-    private final ReturnTrip.Slot root;
+    private ReturnTrip.Slot root;
+    private boolean browsing, selectedFromInventory;
+    private ReturnTrip.Slot stashSource, wornShown;
+    private ItemStack stashStack, wornShell;
+    private int stashAmount;
     private ReturnTrip.Slot held;
     private final GearPanel gear = new GearPanel();
+    private final PackLayout layout = new PackLayout();
     private final Supply supply = new Supply();
     private final WildsPanel wilds = new WildsPanel();
     private final ProcessingPanel work = new ProcessingPanel();
@@ -105,24 +111,37 @@ public final class StorePage extends BlockScreen {
             cargoRevision = placed.cargoRevision();
             return shell != null;
         }
-        if (held != null) return root.equals(carry.pack()) && held.get() == shell && shell != null;
+        if (held != null) return (selectedFromInventory ? carry.owns(root) : root.equals(carry.pack()))
+            && held.get() == shell && shell != null;
         return carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36 && wall.live() && !wall.root.channel() && wall.clearLid();
     }
 
     @Override protected boolean permitInput() { return isThere(); }
     @Override protected boolean requiresCurrentView(String name) { return true; }
     @Override protected List<String> buttons() {
-        if (held != null) return java.util.stream.Stream.of(EDIT, GearPanel.BUTTONS, WildsPanel.BUTTONS, ServicePanel.BUTTONS, ProcessingPanel.BUTTONS)
+        if (held != null) return java.util.stream.Stream.of(EDIT, PackLayout.BUTTONS, GearPanel.BUTTONS, WildsPanel.BUTTONS, ServicePanel.BUTTONS, ProcessingPanel.BUTTONS)
             .flatMap(List::stream).toList();
         return java.util.stream.Stream.of(ACTIONS, StoreControls.ACTIONS, SettingsPanel.BUTTONS, GearPanel.BUTTONS, ServicePanel.BUTTONS, ProcessingPanel.BUTTONS)
             .flatMap(List::stream).toList();
     }
     @Override protected List<String> textFields() {
-        return wall == null ? List.of("RigName", "WildName", "ServiceField", "WorkFind") : List.of("Draft", "Find", "PresetName", "ServiceField", "WorkFind");
+        return wall == null ? List.of("RigName", "WildName", "ServiceField", "WorkFind", "LayoutFind") : List.of("Draft", "Find", "PresetName", "ServiceField", "WorkFind");
     }
 
-    void workChanged(ReturnTrip.Slot slot, ItemStack before) {
-        if (work.open && held == root && slot.equals(held) && shell == before) shell = slot.get();
+    void cargoChanged(ReturnTrip.Slot slot, ItemStack before, ItemStack after) {
+        if (held == null || !slot.equals(root) || root.get() != after) return;
+        if (held == root) {
+            if (shell == before) shell = after;
+            return;
+        }
+        if (!held.follows(root, before)) return;
+        var next = root.child(after, held.index());
+        var oldBag = Pack.read(shell);
+        var current = next == null ? null : Pack.read(next.get());
+        if (current != null && oldBag != null && current.id().equals(oldBag.id())) {
+            held = next;
+            shell = next.get();
+        }
     }
 
     private ServiceHost serviceHost() {
@@ -131,6 +150,10 @@ public final class StorePage extends BlockScreen {
     }
 
     @Override protected void input(String field, String value) {
+        if (layout.open) {
+            if ("LayoutFind".equals(field)) { layout.find(value); page = 0; notice = ""; }
+            return;
+        }
         if ("WorkFind".equals(field)) { work.input(value); return; }
         if (work.open) return;
         if ("ServiceField".equals(field)) { services.input(value); return; }
@@ -161,7 +184,7 @@ public final class StorePage extends BlockScreen {
     }
 
     private String instruction() {
-        if (settings != null && settings.visible) return "Choose a name and options. Settings are personal, even on a shared store.";
+        if (settings != null && settings.visible) return "Preferences are personal. Imported slots apply to everyone using this tray.";
         if (held != null) return switch (tool) {
             case MOVE -> "Click to move a stack. Right-click for one. Click a fitting or a higher kit to install.";
             case LIST -> "Click a supply in either inventory to set its target. Click a list entry to adjust or clear it.";
@@ -177,7 +200,7 @@ public final class StorePage extends BlockScreen {
     }
 
     @Override protected void showLive(View view) {
-        if (placed == null || held != root || levelsShown == shell || world.getTick() % 6 != 0) return;
+        if (held == null || levelsShown == shell || world.getTick() % 6 != 0) return;
         var bag = Pack.read(shell);
         if (bag == null) return;
         PackGauges.draw(view, bag);
@@ -213,33 +236,54 @@ public final class StorePage extends BlockScreen {
         view.text("#Title", fit(title, 23));
         view.text("#Summary", held != null ? Containers.stacks(bag.items()).size() + " / " + bag.items().getCapacity()
             + " slots used" : StowagePlugin.describe(wall, reveal));
-        int size = packView ? bag == null ? 0 : bag.items().getCapacity() : controls.size(playerRef.getLanguage());
+        int size = layout.open ? layout.size(bag, shell, playerRef.getLanguage())
+            : packView ? bag == null ? 0 : bag.items().getCapacity() : controls.size(playerRef.getLanguage(), !gear.open && !preferences);
         pages = Math.max(1, Math.ceilDiv(size, 27));
         page = Math.clamp(page, 0, pages - 1);
         navigation(view, page, pages);
         String shelf = packView ? packName : controls.shelf(reveal);
         view.text("#Shelf", shelf + (pages > 1 ? "    /    " + (page + 1) + " of " + pages : ""));
         view.slots("#Cargo", size == 0 ? Collections.nCopies(27, ItemStack.EMPTY)
-            : packView ? StackSpace.display(bag.space(), bag.items(), page * 27) : controls.display(page));
+            : layout.open ? layout.grid(bag, page) : packView ? StackSpace.display(bag.space(), bag.items(), page * 27) : controls.display(page));
         if (!packView) controls.marks(view, page);
-        else for (int i = 0; i < 27; i++) view.visible("#Guard" + i, bag != null && bag.protectedSlot(page * 27 + i));
+        else layout.marks(view, bag, page);
         view.slots("#Pockets", pockets = Cargo.grid(carry.pockets(), 0, 36));
         view.slots("#Belt", belt = Cargo.grid(carry.bar(), 0, 9));
-        view.visible("#Rig", (held != null || store.supportsGear() && !controls.arranging) && !gear.open && !preferences && !wilds.open);
-        view.visible("#ParentPack", held != root);
+        view.visible("#Rig", (held != null || store.supportsGear() && !controls.arranging) && !gear.open && !preferences && !wilds.open && !layout.open && !browsing);
+        view.visible("#ParentPack", held != root && !layout.open);
+        view.visible("#BrowsePacks", held != null && held == root && placed == null && !gear.open && !wilds.open && !layout.open && !browsing);
+        view.visible("#PackBrowser", browsing);
         view.visible("#RigPanel", gear.open && !services.open && !work.open);
         view.visible("#WorkPanel", work.open);
         view.visible("#ServicePanel", services.open);
-        view.visible("#Edit", held != null && !gear.open && !wilds.open);
+        view.visible("#Edit", held != null && !gear.open && !wilds.open && !layout.open && !browsing);
+        view.visible("#PackLayout", layout.open);
         view.visible("#WildPanel", wilds.open);
-        view.visible("#Wilds", held != null && held == root);
+        view.visible("#Wilds", held != null && held == root && !browsing);
         view.visible("#Transfer", held == null && !manage && !preferences && !gear.open);
         boolean arranging = manage && controls.arranging;
         view.visible("#Manage", manage && !arranging);
         view.visible("#ArrangePanel", arranging);
         view.visible("#Settings", settings != null && !preferences && !gear.open);
         view.visible("#Preferences", preferences);
-        view.visible("#ListRow", !preferences && !arranging && !gear.open && !wilds.open);
+        view.visible("#ListRow", !preferences && !arranging && !gear.open && !wilds.open && !layout.open && !browsing);
+        if (browsing) {
+            wornShown = carry.worn();
+            wornShell = wornShown == null ? null : wornShown.get();
+            view.text("#SideTitle", "ALL PACKS");
+            view.text("#Modules", fit(bag.modules(playerRef.getLanguage()), 38));
+            view.text("#BrowseSupply", stashSource == null ? "No supply selected" : stashAmount + "   " + fit(name(stashStack),28));
+            view.visible("#BrowseWorn", wornShell != null);
+            view.visible("#BrowseHere", stashSource != null);
+            view.visible("#BrowseCancel", stashSource != null);
+            view.text("#Notice", notice.isBlank() ? "Only ordinary supplies move. Fittings, kits and sealed stock stay with you." : notice);
+            return;
+        }
+        if (layout.open) {
+            layout.show(view, bag);
+            view.text("#Notice", notice.isBlank() ? "Click cargo to select. Gold protects, teal remembers and red skips sorting." : notice);
+            return;
+        }
         if (wilds.open) {
             wilds.show(view, carry, bag, placed != null);
             view.text("#Notice", notice);
@@ -348,6 +392,20 @@ public final class StorePage extends BlockScreen {
         int limit = right ? 1 : Integer.MAX_VALUE;
         notice = "";
         if (index < 0) return;
+        if (layout.open) {
+            var bag = Pack.read(shell);
+            if (bag == null || !layout.current(shell)) {
+                layout.selected = -1;
+                notice = "Pack changed. Select the slot again.";
+                return;
+            }
+            if ("Cargo".equals(grid) && index < 27) {
+                layout.selected = layout.slot(bag, page * 27 + index);
+                if (layout.selected < 0) notice = "Choose a slot shown in the search.";
+                else if (right) unload(carry, false, (short)layout.selected, 1);
+            }
+            return;
+        }
         // A recipe, another page or a pickup can replace a sample between the last redraw and this click.
         if ("Belt".equals(grid) || "Pockets".equals(grid)) {
             boolean hot = "Belt".equals(grid);
@@ -358,7 +416,26 @@ public final class StorePage extends BlockScreen {
                 notice = "Your inventory changed. Select the item again.";
                 return;
             }
+            var slot = new ReturnTrip.Slot(source,(short)index);
+            if (browsing || right && held != null && held == root && placed == null && tool == Tool.MOVE
+                    && !gear.open && !wilds.open && Pack.isPack(slot.get())) {
+                var stack = slot.get();
+                if (Pack.isPack(stack)) browse(carry,slot,stack,right);
+                else if (TrunkStash.trunk(stack) && stashSource != null) {
+                    int n = carry.stash(stashSource,stashStack,slot,stack,stashAmount);
+                    notice = n == 0 ? "Trunk changed, full or filtered. Nothing stashed."
+                        : "Stashed " + n + " of " + stashAmount + " in the Travel Trunk.";
+                    cancelStash();
+                } else if (Cargo.automatic(stack)) {
+                    stashSource = slot;
+                    stashStack = stack;
+                    stashAmount = right ? 1 : stack.getQuantity();
+                    notice = "Choose a pack or Travel Trunk in your inventory, or the pack on display.";
+                } else notice = "Choose an ordinary supply.";
+                return;
+            }
         }
+        if (browsing) return;
         if (work.open) {
             var host = serviceHost();
             if (grid.equals("WorkGrid")) notice = work.cell(host, index, right);
@@ -371,7 +448,8 @@ public final class StorePage extends BlockScreen {
             return;
         }
         if (services.open) {
-            if ("Cargo".equals(grid) && index < 27 && (controls == null || controls.current())) {
+            if ("ServiceBill".equals(grid)) notice = services.inspect(serviceHost(),index,right);
+            else if ("Cargo".equals(grid) && index < 27 && (controls == null || controls.current())) {
                 int slot = page * 27 + index;
                 notice = services.select(held == null ? controls.slot(slot) : slot, right);
             }
@@ -417,7 +495,12 @@ public final class StorePage extends BlockScreen {
                 notice = gear.select(bag.sockets(), index);
                 return;
             }
-            if ("RigSamples".equals(grid)) { configure(bag, grid, null, index); return; }
+            if ("RigSamples".equals(grid)) {
+                var module = bag.sockets().getItemStack(gear.selected);
+                boolean aim = right && Fitting.type(module) == Fitting.REFILL && Fitting.REFILL.advanced(module);
+                configure(bag, aim ? "RefillSlot" : grid, null, index);
+                return;
+            }
             ItemStack item;
             if ("Cargo".equals(grid) && index < 27 && page * 27 + index < bag.items().getCapacity()) {
                 short source = (short) (page * 27 + index);
@@ -445,7 +528,7 @@ public final class StorePage extends BlockScreen {
             else return;
             if (!"Cargo".equals(grid) && Fitting.type(item) != null) {
                 var from = new ReturnTrip.Slot("Belt".equals(grid) ? carry.bar() : carry.pockets(), (short) index);
-                if (from.get() != item || !Pack.fitting(item) || carry.load(held, from, 1, false) != 1) {
+                if (from.get() != item || !Pack.fitting(item) || carry.load(held, from, 1, false, null, this::isThere) != 1) {
                     notice = "Check available sockets, cargo space and compatibility.";
                 } else {
                     shell = held.get();
@@ -492,7 +575,7 @@ public final class StorePage extends BlockScreen {
                     return;
                 }
                 var receipt = new Disposal.Receipt();
-                int n = carry.load(held, source, limit, false, receipt);
+                int n = carry.load(held, source, limit, false, receipt, this::isThere);
                 if (n > 0) shell = held.get();
                 notice = n > 0 ? receipt.message(n, "Packed ") : "No room, incompatible fitting or unsafe cargo.";
             }
@@ -533,7 +616,8 @@ public final class StorePage extends BlockScreen {
         if (grid.equals("RigSockets")) {
             if (index >= focus.root.spec().sockets()) return;
             if (right) notice = StoreGear.remove(focus, carry, (short) index)
-                ? "Fitting returned." : "Check inventory space and the fitting contents.";
+                ? "Fitting returned." : WorkOrder.busy(focus.root.gear().getItemStack((short)index))
+                    ? "Stop the current order first." : "Check inventory space and the fitting contents.";
             else notice = gear.select(focus.root.gear(), index);
             return;
         }
@@ -579,6 +663,80 @@ public final class StorePage extends BlockScreen {
         if (gear.changed()) save(bag, notice);
     }
 
+    private void organise(String action) {
+        if (!layout.open) {
+            if ("Organise".equals(action)) { layout.open = true; layout.clear(); }
+            return;
+        }
+        if ("LayoutBack".equals(action)) {
+            if (layout.selected >= 0) page = layout.selected / 27;
+            layout.open = false;
+            return;
+        }
+        if ("Back".equals(action) || "Next".equals(action)) {
+            layout.selected = -1;
+            page = Math.clamp(page + ("Back".equals(action) ? -1 : 1), 0, pages-1);
+            return;
+        }
+        if ("LayoutClear".equals(action)) { layout.clear(); page = 0; return; }
+        if ("LayoutOrder".equals(action)) { layout.order = (layout.order + 1) % StorePreset.SORTS.size(); return; }
+        var bag = Pack.read(shell);
+        if (bag == null || !layout.current(shell)) {
+            layout.selected = -1;
+            notice = "Pack changed. Select the slot again.";
+            return;
+        }
+        if ("LayoutSort".equals(action)) {
+            layout.selected = -1;
+            if (bag.sort(TraySearch.order(layout.order, playerRef.getLanguage())))
+                save(bag, "Pack sorted. Fixed slots kept their positions.");
+            else notice = "Unable to sort safely. Check for excess stock.";
+            return;
+        }
+        int slot = layout.selected;
+        if (slot < 0 || slot >= bag.items().getCapacity()) { notice = "Choose a cargo slot first."; return; }
+        var carry = Carry.of(world, playerRef);
+        if (carry == null) return;
+        switch (action) {
+            case "LayoutExclude" -> save(bag, bag.plan("Exclude", slot, null));
+            case "LayoutMemory" -> save(bag, bag.plan("Remember", slot, carry.hand().get()));
+            case "LayoutProtect" -> save(bag, bag.protect(slot) ? "Slot protected." : "Slot available.");
+            case "LayoutOne", "LayoutTake" -> unload(carry, false, (short)slot, action.equals("LayoutOne") ? 1 : Integer.MAX_VALUE);
+        }
+    }
+
+    private void cancelStash() {
+        stashSource = null;
+        stashStack = null;
+        stashAmount = 0;
+    }
+
+    private void browse(Carry carry, ReturnTrip.Slot next, ItemStack expected, boolean direct) {
+        if (!carry.owns(next) || next.get() != expected || next.parent() != null) {
+            notice = "That pack moved. Select it again.";
+            cancelStash();
+            return;
+        }
+        if (Channels.bound(expected) || Pack.read(expected) == null) {
+            notice = "Use a linked pack in hand. Sealed or unreadable cargo stays untouched.";
+            cancelStash();
+            return;
+        }
+        if (stashSource != null) {
+            int wanted = stashAmount;
+            int n = carry.stash(stashSource,stashStack,next,expected,wanted);
+            cancelStash();
+            notice = n == 0 ? "No room, item changed or filter refused. Nothing stashed."
+                : "Stashed " + n + " of " + wanted + ".";
+            return;
+        }
+        root = next;
+        selectedFromInventory = true;
+        changePack(next);
+        browsing = !direct;
+        notice = direct ? "Opened this pack from your inventory." : "Previewing this pack. Select supplies to stash.";
+    }
+
     private void changePack(ReturnTrip.Slot next) {
         held = next;
         shell = next.get();
@@ -590,6 +748,14 @@ public final class StorePage extends BlockScreen {
     }
 
     private void unload(Carry carry, boolean fitting, short index, int limit) {
+        if (fitting) {
+            var bag = Pack.read(held.get());
+            if (bag == null || index < 0 || index >= bag.sockets().getCapacity()) return;
+            if (WorkOrder.busy(bag.sockets().getItemStack(index))) {
+                notice = "Stop the current order first.";
+                return;
+            }
+        }
         int n = carry.unload(held, fitting, index, limit);
         if (n > 0) shell = held.get();
         notice = n > 0 ? "Recovered " + n : "No space or nothing selected.";
@@ -613,6 +779,30 @@ public final class StorePage extends BlockScreen {
     @Override protected void click(String button) {
         if (!stillViewing() || !buttons().contains(button)) return;
         notice = "";
+        if ("BrowsePacks".equals(button)) {
+            if (held != null && held == root && placed == null && !gear.open && !wilds.open && !layout.open) {
+                browsing = true;
+                cancelStash();
+            }
+            return;
+        }
+        if (browsing) {
+            var carry = Carry.of(world, playerRef);
+            if (carry == null) return;
+            switch (button) {
+                case "BrowseHere" -> { if (stashSource != null) browse(carry,root,shell,false); }
+                case "BrowseWorn" -> { if (wornShown != null) browse(carry,wornShown,wornShell,false); }
+                case "BrowseCancel" -> cancelStash();
+                case "BrowseOpen" -> { browsing = false; cancelStash(); }
+                case "Back" -> page = Math.max(0,page-1);
+                case "Next" -> page = Math.min(pages-1,page+1);
+            }
+            return;
+        }
+        if (layout.open || PackLayout.BUTTONS.contains(button)) {
+            if (held != null && !gear.open && !wilds.open) organise(button);
+            return;
+        }
         if (work.open || ProcessingPanel.BUTTONS.contains(button)) {
             if (!gear.open || held != root || services.open) return;
             if (work.open && "Back".equals(button)) page = Math.max(0, page - 1);
@@ -679,17 +869,18 @@ public final class StorePage extends BlockScreen {
                 var bag = Pack.read(shell);
                 gear.enter(bag.label());
                 gear.swatch = bag.shade();
+                gear.trim = bag.trim();
                 return;
             }
             if (gear.open) {
                 if ("RigExit".equals(button)) { gear.open = false; return; }
                 var bag = Pack.read(shell);
-                if ("RigDye".equals(button) && placed == null) {
-                    gear.swatch = PackCanvas.next(gear.swatch);
-                    notice = gear.swatch == bag.shade() ? "Current canvas. Nothing to spend."
-                        : gear.swatch.label + "    /    " + PackCanvas.cost(gear.swatch);
+                if (placed == null && ("RigDye".equals(button) || "RigTrim".equals(button))) {
+                    if ("RigDye".equals(button)) gear.swatch = PackCanvas.next(gear.swatch);
+                    else gear.trim = PackCanvas.next(gear.trim);
+                    notice = PackCanvas.quote(bag, gear.swatch, gear.trim);
                 } else if ("RigApply".equals(button) && placed == null) {
-                    notice = PackCanvas.paint(Carry.of(world, playerRef), held, shell, gear.swatch);
+                    notice = PackCanvas.paint(Carry.of(world, playerRef), held, shell, gear.swatch, gear.trim);
                     shell = held.get();
                 } else if ("RigSave".equals(button)) {
                     if (bag.rename(gear.draft)) save(bag, "Pack name saved.");

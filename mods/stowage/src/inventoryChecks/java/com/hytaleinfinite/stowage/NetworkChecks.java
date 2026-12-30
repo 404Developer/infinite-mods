@@ -17,7 +17,49 @@ final class NetworkChecks {
         return tray;
     }
 
+    private static void settings() {
+        var old = StowageSettings.current();
+        try {
+            StowageSettings.use(StowageSettings.CODEC.decode(new BsonDocument()));
+            var original = create(Cabinet.CONTROLLER);
+            var hub = Cabinet.CODEC.decode(Cabinet.CODEC.encode(original));
+            check(!hub.links().connected() && StoreLinks.freshController().connected()
+                && NetworkNode.reach() == 15 && hub.links().radius() == 8,
+                "Missing Network is legacy adjacent, only new controllers discover");
+            var legacy = hub.links().boost(3);
+            hub.links(legacy);
+            var restored = Cabinet.CODEC.decode(Cabinet.CODEC.encode(hub));
+            check(restored.available() && restored.links().range() == 3 && !restored.links().connected()
+                && restored.links().radius() == 64 && restored.links().boost(-2).radius() == 64
+                && Packed.drops(restored).equals(List.of(new ItemStack(NetworkNode.RANGE, 3))),
+                "Every paid legacy fitting is retained and recoverable");
+            var tray = create(Cabinet.DRAWER);
+            check(tray.links().priority() == 0 && !StoreLinks.CODEC.encode(StoreLinks.EMPTY).asDocument().containsKey("Priority"),
+                "Old stock and shared receipt encodings stay neutral");
+            tray.links(tray.links().priority(Integer.MAX_VALUE).visibility(32).bind(new StoreLinks.Point(2, hub.id())));
+            var child = Cabinet.CODEC.decode(Cabinet.CODEC.encode(tray));
+            check(child.available() && child.links().reset().priority() == Integer.MAX_VALUE && !child.showFill(0)
+                && !child.links().priority(-1).valid(false) && !legacy.priority(1).valid(true), "Priority validation and migration");
+            StowageSettings.use(StowageSettings.CODEC.decode(BsonDocument.parse(
+                "{ ConnectedDiscovery: false, ControllerRange: 6, DrawerRange: 3, FittedDrawerRange: 19 }")));
+            check(!StoreLinks.freshController().connected() && NetworkNode.reach() == 6
+                && legacy.radius() == 19 && legacy.boost(-3).radius() == 3 && legacy.range() == 3,
+                "Independent range and discovery policies preserve paid fittings");
+            StowageSettings.use(StowageSettings.CODEC.decode(BsonDocument.parse(
+                "{ ControllerRange: -5, DrawerRange: 500, FittedDrawerRange: -1 }")));
+            check(NetworkNode.reach() == 4 && legacy.radius() == 64 && StoreLinks.EMPTY.radius() == 64,
+                "A fitting cannot shrink the base range");
+            StowageSettings.use(StowageSettings.CODEC.decode(BsonDocument.parse(
+                "{ ControllerRange: 99, DrawerRange: 0, FittedDrawerRange: 999 }")));
+            check(NetworkNode.reach() == 64 && legacy.radius() == 64 && StoreLinks.EMPTY.radius() == 1,
+                "All range policy bounds");
+        } finally {
+            StowageSettings.use(old);
+        }
+    }
+
     static void run(String ore, String torch) {
+        settings();
         for (var node : NetworkNode.values()) {
             var empty = create(node.id);
             check(empty.available() && !empty.hub() && empty.node() == node && empty.slots() == 0
@@ -33,7 +75,7 @@ final class NetworkChecks {
         var restored = Cabinet.CODEC.decode(Cabinet.CODEC.encode(hub));
         var child = Cabinet.CODEC.decode(Cabinet.CODEC.encode(tray));
         check(Routes.attached(restored, home, far, child.id(), child.links()) && child.hidden(0)
-            && !child.showAmount(0) && !child.showFill(0) && restored.links().connected() && restored.links().radius() == 16
+            && !child.showAmount(0) && !child.showFill(0) && restored.links().connected() && restored.links().radius() == 64
             && Routes.distance(home, far) == 16, "Save region, reciprocal placements, range and display");
         check(!Routes.attached(restored, home, far, UUID.randomUUID(), child.links())
             && !Routes.attached(restored, home + 1, far, child.id(), child.links()), "Reject moved or replaced endpoints");

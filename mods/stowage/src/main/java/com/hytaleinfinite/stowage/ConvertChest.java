@@ -13,7 +13,7 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import org.joml.Vector3i;
 
-/** Secondary with a kit only previews a conversion. Confirming the page pays for it. */
+/** Secondary previews a paid tier change or a native conversion. Only confirmation can spend a kit. */
 public final class ConvertChest extends BlockInteraction {
     static final BuilderCodec<ConvertChest> CODEC = BuilderCodec.builder(ConvertChest.class, ConvertChest::new,
         SimpleBlockInteraction.CODEC).build();
@@ -27,7 +27,8 @@ public final class ConvertChest extends BlockInteraction {
         var carry = Carry.of(world, ref);
         if (carry == null || context.getHeldItemContainer() != carry.bar() || context.getHeldItemSlot() != carry.active()
                 || !held.equals(carry.hand().get()) || BlockHit.of(world, buffer, entity, block) == null) return false;
-        var page = ConversionPage.open(world, ref, block);
+        com.hytaleinfinite.api.ui.BlockScreen page = RefitPage.placed(world,ref,block);
+        if (page == null) page = ConversionPage.open(world,ref,block);
         if (page == null) return false;
         player.getPageManager().openCustomPage(entity, buffer.getStore(), page);
         return true;

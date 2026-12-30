@@ -4,6 +4,7 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hytaleinfinite.api.item.Containers;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -14,6 +15,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import org.bson.BsonArray;
@@ -24,8 +26,8 @@ import org.bson.RawBsonDocument;
 import org.bson.codecs.BsonDocumentCodec;
 
 /**
- * Server-wide authoritative trays. Published snapshots are immutable. A transaction writes one
- * complete BSON file, even when a controller changes several channels. No world is force-loaded.
+ * Server-wide authoritative trays. Each checkout synchronously persists a complete
+ * checkpoint or an ordered single-account change before publishing an immutable snapshot.
  */
 @SuppressWarnings("deprecation")
 final class Channels {
@@ -42,10 +44,12 @@ final class Channels {
     private static boolean writing, fault, unavailable;
     private static Map<UUID, BsonDocument> records;
     private static final Map<UUID, Balance> active = new HashMap<>();
+    private static final Set<UUID> unreadable = new HashSet<>();
 
     static void register(StowagePlugin plugin) {
         ItemMetadataValidation.registerCodec(SEAT);
         ItemMetadataValidation.registerCodec(CODE);
+        plugin.getCommandRegistry().registerCommand(new ChannelRecovery());
         open(plugin.getDataDirectory().resolve("Channels.bson"));
         com.hytaleinfinite.api.Registrations.undo(Channels::close);
     }
@@ -61,6 +65,10 @@ final class Channels {
 
     static synchronized void open(Path path, Reporter reporter, ChannelFiles storage) {
         if (writing) throw new IllegalStateException("A channel checkout is in progress");
+        if (session != null) {
+            try { session.release(); }
+            catch (IOException problem) { report.log(System.Logger.Level.ERROR, "Could not close channel journal", problem); }
+        }
         report = java.util.Objects.requireNonNull(reporter);
         files = storage;
         file = path;
@@ -68,11 +76,12 @@ final class Channels {
         writing = fault = unavailable = false;
         records = null;
         active.clear();
+        unreadable.clear();
     }
     static synchronized void close() {
         if (writing) throw new IllegalStateException("A channel checkout is in progress");
         try {
-            if (session != null && !fault) session.finish();
+            if (session != null && !fault) session.finish(records);
         } catch (IOException | RuntimeException failure) {
             report.log(System.Logger.Level.ERROR, "Could not end Stowage channel session. Keep the matching backup.", failure);
         } finally {
@@ -82,7 +91,40 @@ final class Channels {
 
     static synchronized boolean held(String token) {
         var ticket = Ticket.read(token);
-        return ticket != null && ready() && session.held(ticket.id);
+        return ticket != null && ready() && (session.held(ticket.id) || unreadable.contains(ticket.id));
+    }
+
+    static synchronized List<String> status(int page, UUID requested) {
+        if (!ready()) return List.of("Bank unavailable. Inspect the server log and all channel files.", ChannelRecovery.BACKUP);
+        try {
+            session.check(true);
+        } catch (IOException bad) {
+            unavailable = true;
+            report.log(System.Logger.Level.ERROR, "Cannot verify the channel checkpoint.", bad);
+            return List.of("Bank verification failed. Keep all evidence.", ChannelRecovery.BACKUP);
+        }
+        if (requested != null && !session.held(requested)) {
+            // A missing definition is an isolated decode failure. It is safe
+            // to retry the exact original document after providers return.
+            unreadable.remove(requested);
+            var live = get(requested);
+            if (live != null) return List.of(requested + " verified and available at revision " + live.tray.revision() + ".");
+            if (!unreadable.contains(requested)) return List.of(requested + " is absent or offline.");
+        }
+        var holds = session.holds();
+        var ids = new java.util.TreeSet<>(holds);
+        ids.addAll(unreadable);
+        int pages = Math.max(1, Math.ceilDiv(ids.size(), 5));
+        var result = new ArrayList<String>();
+        result.add("Receipt " + session.fingerprint() + " / " + holds.size() + " payment holds / "
+            + unreadable.size() + " unreadable / page " + page + " of " + pages);
+        var rows = requested == null ? ids.stream().skip((page - 1L) * 5).limit(5).toList() : List.of(requested);
+        for (var id : rows) {
+            if (holds.contains(id)) result.add(id + " held / " + session.evidence(id) + " / external payment unconfirmed.");
+            else result.add(id + " unreadable. Restore its original providers, then /stowagerecovery " + id);
+        }
+        if (!ids.isEmpty()) result.add(ChannelRecovery.BACKUP);
+        return result;
     }
 
     private static boolean ready() {
@@ -115,6 +157,7 @@ final class Channels {
                         throw new IOException("Invalid or duplicate channel");
                 }
             }
+            session.inspect(entries);
             records = entries;
             return true;
         } catch (IOException | RuntimeException e) {
@@ -152,14 +195,29 @@ final class Channels {
                 .append("Seats", list).append("Tray", Cabinet.CODEC.encode(tray));
         }
         static Balance read(UUID id, BsonDocument raw) {
+            if (legacyEcho(raw)) raw = expandEcho(raw);
             var owner = UUID.fromString(raw.getString("Owner").getValue());
             var kind = raw.getString("Kind").getValue();
             var seats = raw.getArray("Seats").stream().map(v -> UUID.fromString(v.asString().getValue())).toList();
             var tray = Cabinet.CODEC.decode(raw.getDocument("Tray"));
             var balance = new Balance(owner, kind, seats, tray);
-            if (!id.equals(tray.id()) || tray.channel() || !tray.intact() || tray.spec() != schema(kind) || tray.partner() != null
+            // Verify the original slot representation before intact() refreshes MaxStack.
+            if (!id.equals(tray.id()) || tray.channel() || tray.spec() != schema(kind) || tray.partner() != null
                     || seats.isEmpty() || seats.size() > balance.capacity() || new HashSet<>(seats).size() != seats.size()
-                    || !balance.encode().equals(raw)) throw new IllegalArgumentException("Unrecognised channel or incomplete tray");
+                    || !balance.encode().equals(raw) || !tray.intact()) throw new IllegalArgumentException("Unrecognised channel or incomplete tray");
+            // A changed native maximum may have needed a withdrawal reserve.
+            // Once redeemed, the ledger has normal native slots again. Keeping
+            // an empty reserve would route tagged deposits through the packed
+            // item check, but a private channel schema has no item asset.
+            if (StoreKind.ECHO.equals(kind) && tray.space() != null && tray.space().scale() == null
+                    && !tray.space().loaded()) {
+                var plain = Cabinet.CODEC.encode(tray).asDocument();
+                plain.remove("Scaled");
+                tray = Cabinet.CODEC.decode(plain);
+                if (!tray.intact() || !Cabinet.CODEC.encode(tray).equals(plain))
+                    throw new IllegalArgumentException("Invalid empty Echo reserve");
+                balance = balance.change(tray);
+            }
             // ParcelHandlers compares keys by reference. Preserve the live UUID object across
             // decoded snapshots after verifying its value against the persisted identity.
             tray.id = id;
@@ -167,15 +225,49 @@ final class Channels {
             return balance;
         }
     }
+    private static boolean legacyEcho(BsonDocument raw) {
+        return raw != null && StoreKind.ECHO.equals(raw.getString("Kind").getValue())
+            && Cabinet.DRAWER.equals(raw.getDocument("Tray").getString("Kind").getValue());
+    }
+
+    // An Echo endpoint is still an empty physical shell. Only its ledger
+    // record gains space. Leave the checkpoint and journal before-images
+    // untouched until this account really changes.
+    private static BsonDocument expandEcho(BsonDocument saved) {
+        var old = saved.getDocument("Tray");
+        var items = old.getDocument("Items");
+        // Decode at the ORIGINAL size first. Widening a corrupt 32-slot
+        // document must never make a hidden out-of-bounds entry spendable.
+        if (items.getInt32("Capacity").getValue() != 32 || old.containsKey("Gear")
+                || old.containsKey("Balance") || old.containsKey("Compression") || old.containsKey("SlotPlan"))
+            throw new IllegalArgumentException("Unsupported legacy Echo layout");
+        var stock = SimpleItemContainer.CODEC.decode(items);
+        if (stock.getCapacity() != 32 || !SimpleItemContainer.CODEC.encode(stock).equals(items))
+            throw new IllegalArgumentException("Invalid legacy Echo slots");
+        var migrated = saved.clone();
+        var tray = migrated.getDocument("Tray");
+        var target = StoreKind.ECHO_BALANCE;
+        tray.put("Kind", new BsonString(target.id()));
+        tray.getDocument("Items").put("Capacity", new BsonInt32(target.capacity()));
+        if (old.containsKey("Scaled")) {
+            var raw = old.getDocument("Scaled");
+            var space = StackSpace.CODEC.decode(raw);
+            if (!StackSpace.readable(space, stock, null) || !StackSpace.CODEC.encode(space).equals(raw))
+                throw new IllegalArgumentException("Invalid legacy Echo reserve");
+            tray.put("Scaled", StackSpace.CODEC.encode(space.copy(null, target.capacity())));
+        }
+        return migrated;
+    }
+
     static StoreKind schema(String kind) {
-        if (StoreKind.ECHO.equals(kind)) return StoreKind.of(Cabinet.DRAWER);
+        if (StoreKind.ECHO.equals(kind)) return StoreKind.ECHO_BALANCE;
         var canvas = PackCanvas.SHELLS.get(kind);
         if (canvas != null) {
             if (canvas.grade() == StoreKind.TIERS.size()-1) return StoreKind.PACK_120;
             return StoreKind.of("Stowage_" + StoreKind.TIERS.get(canvas.grade()) + "_Chest");
         }
         var store = StoreKind.of(kind);
-        if (store == null || store == StoreKind.PACK_120) return null;
+        if (store == null || store == StoreKind.PACK_120 || store == StoreKind.ECHO_BALANCE) return null;
         return switch (store.family()) {
             case CHEST, BARREL, DRAWER, LIMITED -> store;
             default -> null;
@@ -212,14 +304,17 @@ final class Channels {
         return ticket != null && bag != null && bag.id().equals(ticket.seat);
     }
     static synchronized Balance get(UUID id) {
-        if (id == null || !ready() || session.held(id)) return null;
+        if (id == null || !ready() || session.held(id) || unreadable.contains(id)) return null;
         var raw = records.get(id);
         if (raw == null) return null;
         try {
             return active.computeIfAbsent(id, key -> Balance.read(key, raw));
         } catch (RuntimeException bad) {
-            fault = true;
-            report.log(System.Logger.Level.ERROR, "Invalid Stowage channel " + id + ". Bank locked for recovery.", bad);
+            // The checkpoint, canonical keys and receipt were verified before
+            // decoding the tray. Preserve this account verbatim on unrelated edits.
+            unreadable.add(id);
+            report.log(System.Logger.Level.ERROR, "Cannot decode Stowage channel " + id
+                + ". Restore its original providers and use /stowagerecovery.", bad);
             return null;
         }
     }
@@ -255,7 +350,7 @@ final class Channels {
             next = existing.members(seats);
         }
         var ticket = new Ticket(next.id(), seat);
-        return publish(Map.of(next.id(), next), () -> save.set(ticket.encode()))
+        return publish(Map.of(next.id(), next), ChannelSession.Edit.MEMBERSHIP, () -> save.set(ticket.encode()))
             ? marked == null ? "Primary created. Copy its code with your tool." : "Joined the channel."
             : "Could not save. Nothing linked.";
     }
@@ -271,13 +366,37 @@ final class Channels {
         members.remove(seat.seat);
         var updates = new HashMap<UUID, Balance>();
         updates.put(current.id(), reset || members.isEmpty() ? null : current.members(members));
-        return publish(updates, () -> save.set(null)) ? "Channel link cleared." : "Could not clear this link.";
+        return publish(updates, ChannelSession.Edit.MEMBERSHIP, () -> save.set(null)) ? "Channel link cleared." : "Could not clear this link.";
+    }
+
+    // This is the sole ledger-only edit. Construct it here rather than trusting
+    // a caller's assertion that no external inventory is involved.
+    static synchronized boolean lock(Balance before, int part) {
+        if (before == null || get(before.id()) != before || !before.tray.drawer()) return false;
+        // Derive the proposed edit from the authoritative document. An
+        // accidentally mutated view must never enter a ledger-only write.
+        Cabinet tray;
+        try {
+            tray = Balance.read(before.id(), records.get(before.id())).tray;
+        } catch (RuntimeException missing) {
+            active.remove(before.id());
+            unreadable.add(before.id());
+            report.log(System.Logger.Level.ERROR, "Cannot read the saved channel " + before.id()
+                + ". Check the providers and /stowagerecovery.", missing);
+            return false;
+        }
+        return tray.toggleLock(part, null)
+            && publish(Map.of(before.id(), before.change(tray)), ChannelSession.Edit.LOCK, () -> true);
     }
 
     static synchronized boolean replace(Cabinet before, Cabinet next) {
-        return before.shared && commit(List.of(before), List.of(next), () -> true);
+        if (files != null) files.stage(ChannelFiles.Stage.VALIDATE);
+        return before.shared && commit(List.of(before), List.of(next), ChannelSession.Edit.PORT, () -> true);
     }
     static synchronized boolean commit(List<Cabinet> before, List<Cabinet> after, BooleanSupplier pay) {
+        return commit(before, after, ChannelSession.Edit.CHECKOUT, pay);
+    }
+    private static boolean commit(List<Cabinet> before, List<Cabinet> after, ChannelSession.Edit edit, BooleanSupplier pay) {
         if (writing || before.size() != after.size()) return false;
         boolean local = false;
         var seen = new HashSet<UUID>();
@@ -289,17 +408,23 @@ final class Channels {
                 if (old.revision() != next.revision()) local = true;
                 continue;
             }
-            var now = get(old.id());
+            // A retained snapshot has already been resolved. A repeat port
+            // checkout performs full comparisons below even when timestamps
+            // match, so a duplicate preview of its file stamps is unnecessary.
+            var now = edit == ChannelSession.Edit.PORT && !fault && !unavailable && session != null && session.dirty(old.id())
+                ? active.get(old.id()) : get(old.id());
             if (now == null || now.tray != old || !seen.add(old.id())) return false;
             if (old.revision() == next.revision()) continue;
-            if (!next.shared || !old.id().equals(next.id()) || !next.intact() || next.spec() != old.spec()) return false;
+            if (next.revision() < old.revision() || !next.shared || !old.id().equals(next.id()) || !next.intact() || next.spec() != old.spec()) return false;
             changes.put(old.id(), now.change(next));
         }
-        return changes.isEmpty() ? local && pay.getAsBoolean() : publish(changes, pay);
+        return changes.isEmpty() ? local && (seen.isEmpty() || ready()) && pay.getAsBoolean()
+            : publish(changes, edit, pay);
     }
 
-    private static boolean publish(Map<UUID, Balance> changes, BooleanSupplier pay) {
-        if (!ready()) return false;
+    private static boolean publish(Map<UUID, Balance> changes, ChannelSession.Edit edit, BooleanSupplier pay) {
+        // Each caller resolved the live balance under this same monitor.
+        if (writing || fault || unavailable || records == null) return false;
         writing = true;
         boolean[] accepted = {false};
         try {
@@ -308,15 +433,44 @@ final class Channels {
             for (var entry : changes.entrySet()) {
                 if (entry.getValue() == null) next.remove(entry.getKey());
                 else {
+                    files.stage(ChannelFiles.Stage.ENCODE);
                     var raw = entry.getValue().encode();
-                    if (unchanged(records.get(entry.getKey()), raw)) return false;
+                    files.stage(ChannelFiles.Stage.VALIDATE);
+                    var old = records.get(entry.getKey());
+                    // A larger tray alone is no reason to charge the caller.
+                    if (old != null && StoreKind.ECHO.equals(entry.getValue().kind)
+                            && (legacyEcho(old) || old.getDocument("Tray").containsKey("Scaled")))
+                        old = Balance.read(entry.getKey(), old).encode();
+                    if (old != null && (entry.getValue().tray.revision() <= old.getDocument("Tray").getInt64("Revision").getValue()
+                            || unchanged(old, raw))) return false;
                     // Publish the validated snapshot. Never keep a caller-owned, mutable trial.
                     checked.put(entry.getKey(), Balance.read(entry.getKey(), raw));
                     next.put(entry.getKey(), raw);
                 }
             }
-            if (!session.save(encode(next), changes.keySet(), () -> accepted[0] = pay.getAsBoolean())) return false;
+            files.stage(ChannelFiles.Stage.ENCODE);
+            var ambiguous = new java.util.concurrent.atomic.AtomicReference<RuntimeException>();
+            if (!session.save(records, next, changes.keySet(), edit, () -> {
+                try {
+                    return accepted[0] = pay.getAsBoolean();
+                } catch (RuntimeException interrupted) {
+                    // The participant may have paid before throwing. Keep both
+                    // its durable marker and the proposed state, never retry it.
+                    ambiguous.set(interrupted);
+                    return true;
+                }
+            })) return false;
+            files.stage(ChannelFiles.Stage.PUBLISH);
             records = next;
+            if (ambiguous.get() != null) {
+                fault = true;
+                session.hold(changes.keySet());
+                changes.keySet().forEach(active::remove);
+                report.log(System.Logger.Level.ERROR, "Stowage channel settlement uncertain on " + changes.keySet()
+                    + ". Back up all endpoints and consult /stowagerecovery.", ambiguous.get());
+                fault = false;
+                return false;
+            }
             changes.forEach((id, view) -> {
                 if (view == null) active.remove(id);
                 else active.put(id, checked.get(id));
@@ -347,7 +501,7 @@ final class Channels {
         return true;
     }
 
-    private static byte[] encode(Map<UUID, BsonDocument> entries) throws IOException {
+    static byte[] encode(Map<UUID, BsonDocument> entries) throws IOException {
         var all = new BsonDocument();
         entries.forEach((id, raw) -> all.append(id.toString(), raw));
         var root = new BsonDocument("Version", new BsonInt32(2)).append("Channels", all);
@@ -361,6 +515,6 @@ final class Channels {
         var ticket = Ticket.read(token);
         if (ticket == null || !ready() || session.ledger() == null) return false;
         var current = get(ticket.id);
-        return !fault && !unavailable && !session.held(ticket.id) && (current == null || !current.seats.contains(ticket.seat));
+        return !fault && !unavailable && !session.held(ticket.id) && !unreadable.contains(ticket.id) && (current == null || !current.seats.contains(ticket.seat));
     }
 }

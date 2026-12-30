@@ -69,8 +69,19 @@ final class Pickup extends EntityEventSystem<EntityStore, InventoryChangeEvent> 
             var owner = store.getComponent(actor, Player.getComponentType());
             if (owner == null || owner.getPageManager().getCustomPage() != null
                     || store.getComponent(actor, DeathComponent.getComponentType()) != null) return;
-            var pack = carry.pack();
-            if (pack != null) carry.load(pack, source, pending.added(), true);
+            int left = pending.added();
+            var expected = after;
+            for (var pack : carry.packs()) {
+                if (left <= 0 || source.get() != expected) break;
+                int moved = carry.load(pack, source, left, true);
+                if (moved <= 0) continue;
+                left -= moved;
+                if (left <= 0) break;
+                var next = source.get();
+                if (ItemStack.isEmpty(next) || !Cargo.same(after, next)
+                        || next.getQuantity() != expected.getQuantity() - moved) break;
+                expected = next;
+            }
         });
     }
 }

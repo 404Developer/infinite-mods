@@ -29,7 +29,9 @@ final class WildsPanel {
         view.text("#Modules", "Inspect    /    " + bag.id().toString().substring(0, 8));
         StorePage.row(view, "#WildSockets", 7, Cargo.grid(bag.sockets(), 0, bag.sockets().getCapacity()));
         int total = WildsLoad.count(carry);
-        view.text("#WildLoad", total + " packs    /    Limit " + WildsLoad.LIMIT + "    /    Walking speed " + WildsLoad.speed(total) + "%");
+        var policy = StowageSettings.current();
+        String limit = policy.limit() == 0 ? "No limit" : "Limit " + policy.limit();
+        view.text("#WildLoad", total + " packs    /    " + limit + "    /    Walking speed " + policy.speed(total) + "%");
         view.text("#WildCampText", roll != null ? "Fold bedroll" : placed ? "Deploy bedroll" : "Bedroll");
         view.text("#WildCarrierText", mark == null ? "Catch creature" : "Release");
         view.text("#WildStatus", mark != null ? "Keeper " + mark.owner().toString().substring(0,8) + "   /   " + mark.occupant().replace('_',' ')
@@ -126,7 +128,7 @@ final class WildsPanel {
             if (pos.distanceSquared(carry.at()) > 25 || !WildsSite.permits(carry, p, Kind.USE, original, "")
                     || !Wilds.operator(carry.player()) || !ref.isValid() || store.getComponent(ref, ItemComponent.getComponentType()) != item
                     || item.getItemStack() != original || !body.getPosition().equals(pos)) continue;
-            if (WildsLoad.count(carry)+WildsLoad.weight(original) > WildsLoad.LIMIT) return "Put down a pack first.";
+            if (!WildsLoad.accepts(carry, original, 0)) return "Put down a pack first.";
             if (DroppedItems.collect(w, ref, carry.receiver()) == 1) {
                 System.getLogger(WildsPanel.class.getName()).log(System.Logger.Level.INFO,
                     "Operator " + carry.player().getUuid() + " recovered " + original.getItemId() + " at " + pos);

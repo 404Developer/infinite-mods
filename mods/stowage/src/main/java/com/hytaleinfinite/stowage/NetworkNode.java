@@ -11,7 +11,11 @@ enum NetworkNode {
     IO("Store_IO", 0), ACCESS("Store_Access", 0);
 
     static final String RANGE = "Stowage_Range_Fitting";
-    static final int ENVELOPE = 15, MAX_LINKS = 256, MAX_RANGE = 3;
+    static final int MAX_LINKS = 256;
+    // Old hubs can hold three paid fittings. Keep every one recoverable.
+    static final int SAVED_FITTINGS = 3;
+    static int reach() { return StowageSettings.current().reach(); }
+
     final String id;
     final int closed;
     private static final Map<String, NetworkNode> NODES = new LinkedHashMap<>();

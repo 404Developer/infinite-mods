@@ -63,9 +63,6 @@ $C.@PageOverlay { LayoutMode: Middle;
     Group #Cell4Level9 { Anchor: (Left: 494, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
     Group #Cell4Level10 { Anchor: (Left: 554, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
   }
-  Label #Tip0 { Visible: false; Anchor: (Left: 40, Top: 145, Width: 585, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Each section keeps its own liquid when lifted."; }
-  Label #Tip1 { Visible: false; Anchor: (Left: 40, Top: 181, Width: 585, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Matching cisterns form a column of one liquid."; }
-  Label #Tip2 { Visible: false; Anchor: (Left: 40, Top: 217, Width: 585, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Hold one tape per section to pack a whole column."; }
   Label #Hand { Anchor: (Left: 29, Top: 39, Width: 510, Height: 21); Style: (FontSize: 14, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   Label #PortHint { Anchor: (Left: 36, Top: 308, Width: 408, Height: 40); Style: (FontSize: 15, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Pause transfers before moving a live tank."; }
   Button #PortFace { Anchor: (Left: 24, Top: 310, Width: 201, Height: 38); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
@@ -98,8 +95,11 @@ $C.@PageOverlay { LayoutMode: Middle;
   Label #PackColumnText { Anchor: (Left: 14, Top: 0, Width: 171, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
   Group #RackBox { LayoutMode: Full; Visible: false;
-  Button #FitCapacity { Anchor: (Left: 24, Top: 463, Width: 226, Height: 40); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
-  Label { Anchor: (Left: 14, Top: 0, Width: 202, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Fit held capacity"; }
+  Button #FitCapacity { Anchor: (Left: 24, Top: 463, Width: 108, Height: 40); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label { Anchor: (Left: 14, Top: 0, Width: 84, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Fit size"; }
+  }
+  Button #UtilityNext { Anchor: (Left: 140, Top: 463, Width: 110, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #UtilityNextText { Anchor: (Left: 14, Top: 0, Width: 86, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
   Button #Rack0 { Anchor: (Left: 258, Top: 463, Width: 92, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Visible: false;
@@ -134,6 +134,41 @@ $C.@PageOverlay { LayoutMode: Middle;
   }
   Button #UtilityPulse { Anchor: (Left: 448, Top: 559, Width: 202, Height: 40); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
   Label #UtilityPulseText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  }
+  }
+  Group #TankBox { LayoutMode: Full; Visible: false;
+  Label #TankPart { Anchor: (Left: 40, Top: 150, Width: 594, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  Label #TankInfo { Anchor: (Left: 40, Top: 191, Width: 594, Height: 34); Style: (FontSize: 16, TextColor: #ffdb89, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  Label #TankScope { Anchor: (Left: 40, Top: 232, Width: 594, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  Button #TankArm { Anchor: (Left: 455, Top: 355, Width: 195, Height: 42); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #TankArmText { Anchor: (Left: 14, Top: 0, Width: 171, Height: 42); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #TankNext { Anchor: (Left: 24, Top: 463, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #TankNextText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #TankFit { Anchor: (Left: 236, Top: 463, Width: 202, Height: 40); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #TankFitText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #TankUpgrade { Anchor: (Left: 448, Top: 463, Width: 202, Height: 40); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #TankUpgradeText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #TankPower { Anchor: (Left: 24, Top: 511, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #TankPowerText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #TankFace { Anchor: (Left: 236, Top: 511, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #TankFaceText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #TankMode { Anchor: (Left: 448, Top: 511, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #TankModeText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #TankRate { Anchor: (Left: 24, Top: 559, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #TankRateText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #TankBatch { Anchor: (Left: 236, Top: 559, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #TankBatchText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #TankFilter { Anchor: (Left: 448, Top: 559, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #TankFilterText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
   }
   Group { Anchor: (Left: 16, Top: 610, Width: 642, Height: 53); Background: #171a22; }

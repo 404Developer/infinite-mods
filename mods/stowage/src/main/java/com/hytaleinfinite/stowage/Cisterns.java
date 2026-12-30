@@ -38,10 +38,11 @@ final class Cisterns extends RefSystem<ChunkStore> {
         var tracker = new BlockTracker(Cistern.type) {};
         registry.registerSystem(tracker);
         WorldTicks.register(world -> {
-            if (world.getTick() % 10 != 0) return;
+            if (world.getTick() % 10 != 0 && world.getTick() % 4 != 0) return;
             for (long pos : tracker.positions(world)) {
                 var tank = Cistern.at(world, pos);
-                if (tank != null && tank.fittings() != null && tank.fittings().tool() != null && tank.intact()) {
+                if (tank != null && tank.gear() != null && world.getTick() % 10 == 0) MachineFeed.run(world, pos, tank);
+                if (tank != null && tank.fittings() != null && tank.fittings().utilityCount() > 0 && tank.intact()) {
                     DrawerAutomation.tick(world, pos, null, tank);
                 }
             }
@@ -50,7 +51,7 @@ final class Cisterns extends RefSystem<ChunkStore> {
         ItemMetadataValidation.registerCodec(Cistern.DATA);
         ItemMetadataValidation.registerCodec(ColumnCase.DATA);
         FluidLookup.registerComponent(Cistern.type);
-        OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, CisternPage.class, "StowageCistern", CisternPage::open);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, CisternPage.class, "StowageCistern", CisternPage::use);
         for (var id : Cistern.TYPES.keySet()) {
             SignalReadings.register(id, (world, x, y, z, kind) -> {
                 if (kind != SignalReadings.Kind.FLUID) return null;
@@ -70,8 +71,7 @@ final class Cisterns extends RefSystem<ChunkStore> {
             }
             if (!tank.links().hidden(8)) lines.add(tank.id().substring(8).replace('_', ' '));
             if (!tank.links().hidden(16) && !tank.fittings().vacant()) {
-                var tool = tank.fittings().tool();
-                lines.add(tank.fittings().count() + " capacity fittings" + (tool == null ? "" : "   /   " + tool.type()));
+                lines.add(tank.fittings().count() + " capacity fittings   /   " + tank.fittings().description());
             }
             for (int i = 0; i < tank.spec().cells(); i++) {
                 var port = tank.body(i);
@@ -86,15 +86,17 @@ final class Cisterns extends RefSystem<ChunkStore> {
         var ports = FluidLookup.findAll(world, x, y, z, null);
         if (ports.isEmpty()) return null;
         var tank = Cistern.at(world, BlockPos.pack(x, y, z));
-        var tool = tank != null && tank.intact() ? tank.fittings().tool() : null;
-        var chosen = tool != null && tool.signal() ? tank.body(tool.cell()) : null;
+        var rack = tank != null && tank.intact() ? tank.fittings() : null;
         long amount = 0, capacity = 0;
         int signal = -1;
         for (var port : ports) {
             amount += port.amount();
             capacity += port.capacity();
-            if (chosen != null && FluidLookup.identity(port) == chosen) {
-                signal = new SignalReadings.Reading(SignalReadings.Kind.FLUID, port.amount(), port.capacity()).level();
+            if (rack != null) for (int i = 0; i < DrawerFittings.UTILITY_SLOTS; i++) {
+                var tool = rack.tool(i);
+                if (tool != null && tool.signal() && FluidLookup.identity(port) == tank.body(tool.cell()))
+                    signal = Math.max(signal, new SignalReadings.Reading(SignalReadings.Kind.FLUID,
+                        port.amount(), port.capacity()).level());
             }
         }
         return new SignalReadings.Reading(SignalReadings.Kind.FLUID, amount, capacity, signal);
@@ -145,7 +147,9 @@ final class Cisterns extends RefSystem<ChunkStore> {
             var world = store.getExternalData().getWorld();
             long here = BlockPos.pack(pos.x, pos.y, pos.z);
             Routes.changed(world, here);
-            FrontPanels.removed(world, here, buffer.getComponent(ref, Cistern.type));
+            var tank = buffer.getComponent(ref, Cistern.type);
+            FrontPanels.removed(world, here, tank);
+            if (reason == RemoveReason.REMOVE && tank != null) Linking.removed(world, here, tank.identity(), tank.links());
         }
     }
 }

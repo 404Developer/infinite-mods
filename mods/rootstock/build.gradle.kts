@@ -10,7 +10,7 @@ infiniteMod {
     description = "Grow materials, harvest essence and graft living equipment."
     mainClass = "com.hytaleinfinite.rootstock.RootstockPlugin"
     dependencies.putAll(mapOf(
-        "Infinite:API" to ">=0.9.0",
+        "Infinite:API" to ">=0.10.0",
         "Hytale:BlockModule" to "*",
         "Hytale:Beam" to "*",
         "Hytale:Crafting" to "*",

@@ -23,6 +23,9 @@ public final class FinishPage extends BlockScreen {
     private static final String[] PIECES = {"Staves", "Head", "Lower hoop", "Centre hoop", "Upper hoop", "Clinches", "Badge"};
     private static final List<String> PALETTE = palette();
     private boolean frames, regions;
+    private static final String[] PARTS = {"Sides", "Front", "Dividers"};
+    private Finish singleDraft = Finish.frame(Finish.Timber.Lightwood);
+    private Finish panelDraft = Finish.panels(Finish.Timber.Lightwood, Finish.Timber.Redwood, Finish.Timber.Blackwood);
     private final ReturnTrip.Slot hand;
     private ItemStack held;
     private Finish design;
@@ -38,6 +41,7 @@ public final class FinishPage extends BlockScreen {
     private static List<String> palette() {
         var names = new ArrayList<>(List.of("Body", "Trim", "Save", "Wash", "Mix"));
         names.addAll(List.of("Woods", "Inlay", "Reverse", "Partner", "PrevOffer", "NextOffer", "NextHost"));
+        names.addAll(List.of("Panels", "SingleWood", "Panel0", "Panel1", "Panel2"));
         for (var shade : Shade.values()) names.add(shade.name());
         for (int i = 0; i < Finish.Timber.values().length; i++) names.add("Frame" + i);
         for (int i = 0; i < PIECES.length; i++) names.add("Region" + i);
@@ -55,11 +59,14 @@ public final class FinishPage extends BlockScreen {
         design = Finish.read(held);
         if (design == null) design = Finish.NATURAL;
         tank = wall == null && table == null ? Cistern.at(world, pos) : null;
-        frames = preset == null && design.frame() != null;
+        frames = preset == null && (design.frame() != null || design.panels() != null);
         regions = preset == null && design.regional();
-        if (design.body() == design.trim() && (design.body() == Shade.Lightwood || design.body() == Shade.Blackwood)) {
+        if (frames || design.body() == design.trim() && (design.body() == Shade.Lightwood || design.body() == Shade.Blackwood)) {
             frameDraft = design;
-        }
+            if (design.panels() == null) singleDraft = design;
+            else panelDraft = design;
+        } else if (regions) inlayDraft = design;
+        else if (preset == null) dyeDraft = design;
         if (table == null) {
             linked = wall != null && wall.root.hub();
             quote = new FinishOrder(wall, carry, linked, pos);
@@ -141,9 +148,24 @@ public final class FinishPage extends BlockScreen {
         view.text("#PartnerText", preset != null ? "Body and trim" : "Add-ons");
         view.visible("#Woods", bench);
         view.visible("#Inlay", bench);
-        view.visible("#ChestProof", !design.regional());
+        var panels = design.panels();
+        view.visible("#ChestProof", !design.regional() && panels == null);
         view.visible("#BarrelProof", design.regional());
-        if (design.regional()) {
+        view.visible("#PanelProof", panels != null);
+        if (panels != null) {
+            for (int i = 0; i < 3; i++) {
+                var wood = panels.at(i);
+                view.text("#Panel" + i + "Text", PARTS[i] + "    /    " + wood.name());
+                view.text("#Zone" + i, wood.name());
+            }
+            view.background("#PanelCase", panels.sides().mid);
+            view.background("#PanelEdge", panels.sides().shadow);
+            view.background("#PanelRail", panels.divider().mid);
+            for (int n = 0; n < 4; n++) {
+                view.background("#PanelFace" + n, panels.face().mid);
+                view.background("#PanelLight" + n, panels.face().bright);
+            }
+        } else if (design.regional()) {
             for (int i = 0; i < PIECES.length; i++) {
                 var timber = design.piece(i);
                 if (i == 5) {
@@ -163,7 +185,8 @@ public final class FinishPage extends BlockScreen {
             view.text("#InlayText", regions ? "Body and trim" : "Barrel inlay");
             view.visible("#Colours", preset == null && !frames && !regions);
             view.visible("#Offers", preset != null);
-            view.visible("#Frames", frames);
+            view.visible("#Frames", frames && panels == null);
+            view.visible("#PanelParts", frames && panels != null);
             view.visible("#Regions", regions);
             view.visible("#Mix", preset == null && !frames && !regions);
             view.text("#BodyText", trim ? "Body" : "Editing body");
@@ -182,6 +205,9 @@ public final class FinishPage extends BlockScreen {
                 int dark = Integer.bitCount(design.inlay());
                 view.text("#Recipe", (7 - dark) + " Lightwood   +   " + dark + " Blackwood");
                 view.text("#Instruction", "Toggle pieces. Pay only for changed regions.");
+            } else if (panels != null) {
+                view.text("#Recipe", "Drawers, limited barrels, Armoury and control blocks");
+                view.text("#Instruction", "Cycle each part. Pay one plank per change.");
             } else if (frames) {
                 view.text("#Recipe", "Timber frame");
                 view.text("#Instruction", "Choose one timber for both body and trim.");
@@ -264,8 +290,25 @@ public final class FinishPage extends BlockScreen {
             first = null;
             return;
         }
+        if (button.startsWith("Panel") || button.equals("SingleWood")) {
+            if (!frames) return;
+            if (button.equals("Panels")) {
+                if (design.panels() == null) {
+                    singleDraft = design;
+                    design = panelDraft;
+                }
+            } else if (button.equals("SingleWood")) {
+                if (design.panels() != null) {
+                    panelDraft = design;
+                    design = singleDraft;
+                }
+            } else if (design.panels() != null) {
+                design = design.panels().next(Integer.parseInt(button.substring(5)));
+            }
+            return;
+        }
         if (button.startsWith("Frame")) {
-            if (frames) design = Finish.frame(Finish.Timber.values()[Integer.parseInt(button.substring(5))]);
+            if (frames && design.panels() == null) design = Finish.frame(Finish.Timber.values()[Integer.parseInt(button.substring(5))]);
             return;
         }
         if (button.startsWith("Region") || button.equals("Reverse")) {

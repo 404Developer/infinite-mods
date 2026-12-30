@@ -15,7 +15,9 @@ import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
@@ -61,6 +63,7 @@ final class FrontTests {
         PLAIN = offset(QUAD, 2, 0, 0), SINGLE = offset(QUAD, 7, 0, 0), BARREL = offset(QUAD, 11, 0, 0);
     private static final String IRON = "Ingredient_Bar_Iron", COPPER = "Ingredient_Bar_Copper";
     private final World world;
+    private final VendingTests vending;
     private final PretendPlayer a, b;
     private final BiConsumer<Boolean,String> check;
     private ItemContainer belt, pockets;
@@ -71,6 +74,7 @@ final class FrontTests {
 
     FrontTests(World world, PretendPlayer a, PretendPlayer b, BiConsumer<Boolean,String> check) {
         this.world = world;
+        vending = new VendingTests(world,check);
         this.a = a;
         this.b = b;
         this.check = check;
@@ -99,9 +103,10 @@ final class FrontTests {
                     if (at.z < 2067 || at.z > 2069 || at.y < 104 || at.y >= 120) continue;
                 } else {
                     double dx = at.x - x(p) - .5, dz = at.z - z(p) - .5;
-                    double depth = dx * face.dx + dz * face.dz;
-                    if (at.y < y(p) || at.y >= y(p) + 1 || depth < .5 || depth > .6
-                            || Math.abs(dx * face.dz - dz * face.dx) > .5) continue;
+                    double dy = at.y - y(p) - .5;
+                    double depth = dx * face.dx + dy * face.dy + dz * face.dz;
+                    if (depth < .5 || depth > .6 || Math.abs(dx - face.dx * depth) > .5
+                            || Math.abs(dy - face.dy * depth) > .5 || Math.abs(dz - face.dz * depth) > .5) continue;
                 }
                 var ref = chunk.getReferenceTo(i);
                 var block = db.getComponent(ref, BlockEntity.getComponentType());
@@ -135,13 +140,16 @@ final class FrontTests {
         var pose = Blocks.rotation(world, x(p), y(p), z(p));
         var face = SOUTH.toWorld(pose);
         var across = EAST.toWorld(pose);
-        a.stand(x(p) + .5 + face.dx * 2, y(p), z(p) + .5 + face.dz * 2);
+        var up = UP.toWorld(pose);
+        a.stand(x(p) + .5 + face.dx * 2, y(p) + (face.dy == 0 ? 0 : face.dy > 0 ? 1 : -4), z(p) + .5 + face.dz * 2);
         var ref = a.ref().getReference();
         var movement = new MovementStates();
         movement.crouching = sneak;
         ref.getStore().getComponent(ref, MovementStatesComponent.getComponentType()).setMovementStates(movement);
-        var point = new Vector3d(x(p) + .5 + .5 * face.dx + x * across.dx / 32d, y(p) + y / 32d,
-            z(p) + .5 + .5 * face.dz + x * across.dz / 32d);
+        var point = new Vector3d(x(p) + .5, y(p) + .5, z(p) + .5)
+            .add(.5 * face.dx, .5 * face.dy, .5 * face.dz)
+            .add(x * across.dx / 32d, x * across.dy / 32d, x * across.dz / 32d)
+            .add((y - 16) * up.dx / 32d, (y - 16) * up.dy / 32d, (y - 16) * up.dz / 32d);
         ref.getStore().getComponent(ref, HeadRotation.getComponentType())
             .setRotation(Rotation3f.lookAt(BlockHit.eye(ref.getStore(), ref), point));
     }
@@ -369,6 +377,8 @@ final class FrontTests {
 
     void play(int tick) {
         step = tick;
+        vending.play(tick);
+        if (tick >= 332 && tick <= 357) vertical(tick);
         switch (tick) {
             case 0 -> begin();
             case 5 -> seed();
@@ -516,11 +526,101 @@ final class FrontTests {
         }
     }
 
+    private static final long FLOOR = pack(2053, 111, 2051), ROOF = pack(2058, 111, 2051);
+    private static Vector3i at(long p) { return new Vector3i(x(p), y(p), z(p)); }
+
+    private void placeFacing(long p, Direction face) {
+        String id = Cabinet.DRAWER + "_4";
+        var block = com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.getAssetMap().getAsset(id);
+        var rotations = block.getVariantRotation().getRotations();
+        test(java.util.Arrays.stream(rotations).map(SOUTH::toWorld).distinct().count() == 6, "All facing choices in loaded assets");
+        var pose = java.util.Arrays.stream(rotations).filter(r -> SOUTH.toWorld(r) == face).findFirst().orElseThrow();
+        put(offset(p, face.opposite()), "Rock_Stone");
+        a.stand(x(p) + 2.5, y(p), z(p) + .5);
+        test(a.place(new ItemStack(id), at(p), pose) && SOUTH.toWorld(Blocks.rotation(world,x(p),y(p),z(p))) == face,
+            "Paid native placement facing " + face);
+    }
+
+    private boolean strike(long p, ItemStack held, boolean cancelled) {
+        var actor = a.ref().getReference();
+        var event = new DamageBlockEvent(world.getChunkStore(), held, at(p), Blocks.type(world, x(p), y(p), z(p)), 0, 1);
+        event.setCancelled(cancelled);
+        actor.getStore().invoke(actor, event);
+        return event.isCancelled();
+    }
+
+    private void vertical(int tick) {
+        switch (tick) {
+            case 332 -> {
+                belt.clear();
+                pockets.clear();
+                placeFacing(FLOOR, UP);
+                placeFacing(ROOF, DOWN);
+            }
+            case 335 -> {
+                hand(new ItemStack(COPPER, 4));
+                pockets.setItemStackForSlot((short) 1, new ItemStack(COPPER, 7), false);
+                pockets.setItemStackForSlot((short) 2, new ItemStack(IRON, 9), false);
+                belt.setItemStackForSlot((short) 4, new ItemStack(COPPER, 13), false);
+                tap(FLOOR, -7, 9);
+                test(store(FLOOR).count(3) == 4, "First tap pays only the active slot");
+                tap(FLOOR, -7, 9);
+                test(store(FLOOR).count(3) == 24 && Containers.stacks(belt).isEmpty()
+                    && Containers.stacks(pockets).equals(List.of(new ItemStack(IRON, 9))), "Second tap moves exact matches across both cargo areas");
+                hand(new ItemStack(IRON, 6));
+                aim(ROOF, 7, 23, false);
+                var ceiling = BlockModule.getBlockEntity(world, x(ROOF), y(ROOF), z(ROOF));
+                test(SharedPage.placed(a.ref(), ceiling) == null && store(ROOF).count(0) == 6 && store(ROOF).count(1) == 0,
+                    "Standing Use starts an empty ceiling front using model-local axes");
+                hand(new ItemStack(COPPER, 1));
+                pockets.setItemStackForSlot((short) 4, new ItemStack(COPPER, 2), false);
+                aim(FLOOR, -7, 9, false);
+                var ref = BlockModule.getBlockEntity(world, x(FLOOR), y(FLOOR), z(FLOOR));
+                test(SharedPage.placed(a.ref(),ref) == null && store(FLOOR).count(3) == 25
+                    && SharedPage.placed(a.ref(),ref) == null && store(FLOOR).count(3) == 27,
+                    "Standing double Use recognises only a matching, established sample");
+                b.stand(x(ROOF) + .5, y(ROOF) - 4, z(ROOF) + .5);
+            }
+            case 353 -> {
+                expect(FLOOR, COPPER, "Pair27", "Level1");
+                expect(ROOF, IRON, "Digit6", "Level1");
+                aim(FLOOR, -7, 9, false);
+                var pick = new ItemStack("Tool_Pickaxe_Iron");
+                hand(pick);
+                test(!strike(FLOOR, pick, false) && !strike(FLOOR, null, false), "Neither a pick nor a mismatched hand is stolen");
+                belt.clear();
+                strike(FLOOR, null, true);
+                var deny = MachinePermissions.register(c -> c.world() == world && c.x() == x(FLOOR) && c.z() == z(FLOOR)
+                    ? MachinePermissions.Decision.DENY : MachinePermissions.Decision.PASS);
+                try { test(!strike(FLOOR, null, false), "Leave denied interaction alone"); }
+                finally { deny.close(); }
+                test(store(FLOOR).count(3) == 27, "Cancelled, denied and tool hits did not touch stock");
+                var actor = a.ref().getReference();
+                BlockHarvestUtils.performBlockDamage(actor, actor, at(FLOOR), null, null, null, false, 1f, 0, false,
+                    Blocks.sectionRef(world,x(FLOOR),y(FLOOR),z(FLOOR)), actor.getStore(), world.getChunkStore().getStore());
+                test(store(FLOOR).count(3) == 26, "Bare hand harvest withdrawals intercept native damage");
+                aim(ROOF, 7, 23, true);
+                test(strike(ROOF, ItemStack.EMPTY, false) && store(ROOF).count(0) == 0, "Crouched hit collects the whole ceiling cell");
+                test(strike(ROOF, null, false) && store(ROOF).count(0) == 0, "Repeating against an empty face leaves it intact");
+                put(offset(ROOF,DOWN), "Rock_Stone");
+                test(!strike(ROOF,null,false), "Occlusion never intercepts a hit");
+                put(offset(ROOF,DOWN), "air");
+                test(Containers.stacks(pockets).stream().mapToInt(ItemStack::getQuantity).sum() == 16, "9 + 1 + 6 paid once");
+                a.stand(2054.5, 105, 2057.5);
+                b.stand(2054.5, 105, 2057.5);
+            }
+        }
+    }
+
     void verify() {
+        vending.verify();
+        test(SOUTH.toWorld(Blocks.rotation(world,x(FLOOR),y(FLOOR),z(FLOOR))) == UP && store(FLOOR).count(3) == 26
+            && SOUTH.toWorld(Blocks.rotation(world,x(ROOF),y(ROOF),z(ROOF))) == DOWN && store(ROOF).count(0) == 0,
+            "Paid vertical drawers, pose and exact balances survive restart");
         test(store(QUAD).locked() && store(QUAD).count(0) == 0 && store(QUAD).count(3) == 37
             && store(QUAD).hidden(3) && store(QUAD).showAmount(3) && !store(QUAD).showFill(3), "Saved choices and balances");
         var liquid = FluidLookup.findAll(world, x(JARS), y(JARS), z(JARS), null).get(3);
-        test(liquid.amount() == 0 && liquid.capacity() == 64000 && liquid.insert("Lava", 1, true) == 0
+        test(liquid.amount() == 0 && liquid.capacity() == 32000 && liquid.insert("Lava", 1, true) == 0
             && liquid.insert("Water", 1, true) == 1, "Real lock and fittings survive concealment and restart");
         test(store(SINGLE) == null && store(tile(7, 7)) == null && visuals(0).isEmpty(), "No dismantled hosts in the saved world");
         expect(QUAD);

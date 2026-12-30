@@ -79,6 +79,10 @@ final class StowageKitTests {
         }
         bar.setItemStackForSlot((short) 0, new ItemStack(StoreKind.kit("Field"), 2), false);
         var pos = block(at(0));
+        var ordinary = bar.getItemStack((short)0);
+        bar.setItemStackForSlot((short)0,ordinary.withMetadata("Owner",com.hypixel.hytale.codec.Codec.STRING,"Special"),false);
+        check.accept(ConversionPage.open(world,user.ref(),pos) == null,"Do not spend a tagged Field Kit");
+        bar.setItemStackForSlot((short)0,ordinary,false);
         var nativeBox = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, pos.x, pos.y, pos.z);
         var viewer = user.ref().getUuid();
         nativeBox.getWindows().put(viewer, new ContainerBlockWindow(pos.x, pos.y, pos.z,

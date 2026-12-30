@@ -22,6 +22,38 @@ final class PipelineChecks {
                 var rule = FittingRule.read(module);
                 var pipe = rule.pipe;
                 boolean advanced = kind.advanced(module);
+                check(pipe.hand==0 && pipe.area==0 && pipe.radius==4,
+                    "Saved pumps without new settings cannot start moving liquids");
+                var installed = FittingRule.read(PackUnit.mount(module));
+                check(installed != null && installed.pipe.area==0 && installed.pipe.hand==
+                    (kind == Fitting.PUMP && advanced ? 1 : 0), "Fresh hand intake is an Advanced Pump default only");
+                if (kind == Fitting.PUMP) {
+                    for (int hand=0; hand<3; hand++) for (int world=0; world<3; world++) for (int radius=1; radius<=4; radius++) {
+                        installed.pipe.hand=hand;
+                        installed.pipe.area=world;
+                        installed.pipe.radius=radius;
+                        var saved=installed.write(module);
+                        var live=FittingRule.read(PackUnit.mount(saved));
+                        check(live!=null && live.pipe.hand==hand && live.pipe.area==world && live.pipe.radius==radius,
+                            "A configured pump keeps hand, world and radius choices when remounted");
+                    }
+                }
+                var bounds=installed.pipe;
+                bounds.hand=3;
+                check(!bounds.valid(module),"Reject an unknown hand mode");
+                bounds.hand=0;
+                bounds.area=-1;
+                check(!bounds.valid(module),"Reject an unknown world mode");
+                bounds.area=0;
+                for (int radius : new int[]{0,5}) {
+                    bounds.radius=radius;
+                    check(!bounds.valid(module),"Keep searches inside paid range");
+                }
+                if (kind==Fitting.HOPPER) {
+                    bounds.radius=4;
+                    bounds.hand=1;
+                    check(!bounds.valid(module),"Hoppers cannot operate held containers");
+                }
                 check(pipe.valid(module) && pipe.period() == 30 && pipe.limit(kind == Fitting.PUMP) ==
                     (kind == Fitting.PUMP ? 250 : 1), "Bounded default " + id);
                 if (kind == Fitting.HOPPER) check(pipe.flow(Direction.UP) == 1 && pipe.flow(Direction.DOWN) == 2, "Gravity directions");

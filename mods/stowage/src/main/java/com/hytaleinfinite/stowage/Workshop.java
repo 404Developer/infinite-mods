@@ -101,13 +101,16 @@ final class Workshop {
     }
 
     static boolean editable(Carry carry, long p) {
+        return editable(carry,p,carry.hand().get());
+    }
+
+    private static boolean editable(Carry carry, long p, ItemStack hand) {
         var world = carry.world();
         var entity = carry.player().getReference();
         var block = Blocks.type(world, x(p), y(p), z(p));
         if (entity == null || !entity.isValid() || block == null
                 || !world.getGameplayConfig().getWorldConfig().isBlockGatheringAllowed()
                 || !world.getGameplayConfig().getWorldConfig().isBlockBreakingAllowed(block)) return false;
-        var hand = carry.hand().get();
         for (var d : Direction.ALL) {
             var contact = new MachinePermissions.Contact(world, carry.player().getUuid(), x(p), y(p), z(p), d,
                 MachinePermissions.Kind.BREAK, block.getId(), block, ItemStack.isEmpty(hand) ? ItemStack.EMPTY : hand, "");
@@ -120,7 +123,7 @@ final class Workshop {
             && Blocks.type(world, x(p), y(p), z(p)) == block;
     }
 
-    private static boolean pay(ReturnTrip.Slot hand, ItemStack shown, int count) {
+    static boolean pay(ReturnTrip.Slot hand, ItemStack shown, int count) {
         return hand.get() == shown && Cargo.allowed(shown)
             && hand.container().removeItemStackFromSlot(hand.index(), shown, count, true, true).succeeded();
     }
@@ -131,7 +134,7 @@ final class Workshop {
         var route = wall.route();
         int count = route.members().size();
         if (count == 0 || wall.root.channel() || wall.root.controller() || route.unavailable() != 0) return "Load both halves and check permissions.";
-        var target = ItemStack.isEmpty(kit) ? null : wall.root.spec().upgrade(kit.getItemId());
+        var target = Refit.kit(kit) ? wall.root.spec().upgrade(kit.getItemId()) : null;
         if (target == null || kit.getQuantity() < count) return count == 2
             ? "Hold two kits of the same higher tier." : "Hold a kit of a higher tier.";
         long policy = FittingProviders.revision();
@@ -148,7 +151,12 @@ final class Workshop {
         boolean success = false;
         int changed = 0;
         try {
-            if (!route.equals(wall.route()) || policy != FittingProviders.revision()) return "Store changed. Kits returned.";
+            if (!Refit.current(carry) || !route.equals(wall.route())) return "Store changed. Kits returned.";
+            for (var member : route.members()) {
+                if (!editable(carry,member.pos(),kit)) return "Access changed. Kits returned.";
+            }
+            if (!Refit.near(carry,wall.pos) || !wall.clearLid() || !route.equals(wall.route())
+                    || policy != FittingProviders.revision()) return "Store changed. Kits returned.";
             for (int i = 0; i < count; i++) {
                 if (route.members().get(i).store().revision() + 1 != plans.get(i).revision()) return "Stock changed. Kits returned.";
             }
@@ -182,15 +190,19 @@ final class Workshop {
     private static boolean changeSkin(Wall wall, Wall.Member member, StoreKind target) {
         var world = wall.world;
         long p = member.pos();
+        return Cabinet.at(world, p) == member.store() && reface(world, p, target.id())
+            && Cabinet.at(world, p) == member.store();
+    }
+
+    static boolean reface(World world, long p, String id) {
         var ref = Blocks.sectionRef(world, x(p), y(p), z(p));
-        var block = BlockType.getAssetMap().getAsset(target.id());
-        if (ref == null || block == null || block.isUnknown() || Cabinet.at(world, p) != member.store()) return false;
+        var block = BlockType.getAssetMap().getAsset(id);
+        if (ref == null || block == null || block.isUnknown()) return false;
         var rotation = Blocks.rotation(world, x(p), y(p), z(p));
         int flags = SetBlockSettings.NO_DROP_ITEMS | SetBlockSettings.NO_FIRE_ON_BREAK
             | SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER | SetBlockSettings.NO_UPDATE_STATE;
         return BlockOperations.setBlock(world.getChunkStore(), ref, x(p), y(p), z(p),
-            BlockType.getAssetMap().getIndex(target.id()), block, rotation.index(), FillerBlockUtil.NO_FILLER, flags)
-            && Cabinet.at(world, p) == member.store();
+            BlockType.getAssetMap().getIndex(id), block, rotation.index(), FillerBlockUtil.NO_FILLER, flags);
     }
 
     static String rotate(Wall wall, Carry carry) {

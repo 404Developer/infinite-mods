@@ -33,6 +33,14 @@
           "Type": "StowageUseFitting"
         }
       ]
+    },
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "StowageOpenRefit"
+        }
+      ]
     }
   },
   "Recipe": {

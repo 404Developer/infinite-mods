@@ -92,8 +92,9 @@ final class DrawerPartnerTests {
                 case 8 -> { if (i<2) user.click("Arrange"); }
                 case 12 -> user.click("UtilityFit");
                 case 16 -> user.click("UtilityFace");
-                case 20 -> { if (PERIODS[i]!=30) user.click("UtilityRate"); }
-                case 24 -> { if (PERIODS[i]==10) user.click("UtilityRate"); }
+                case 20 -> user.click("UtilityRate");
+                case 23 -> { if (PERIODS[i]>=30) user.click("UtilityRate"); }
+                case 26 -> { if (PERIODS[i]==100) user.click("UtilityRate"); }
                 case 28 -> {
                     test(user.text("UtilityRateText").equals("Every " + PERIODS[i] + " ticks")
                         && user.text("UtilityFaceText").endsWith("NORTH") && ItemStack.isEmpty(belt.getItemStack((short)0)),

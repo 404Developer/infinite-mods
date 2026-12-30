@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.permissions.PermissionsModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -188,7 +189,7 @@ final class BulkTests {
             }
             case 104, 128, 164 -> a.click("FitCapacity");
             case 108 -> {
-                test(at(PRESS).capacity(0) == 8 * 32 * new ItemStack(COPPER).getItem().getMaxStack(),
+                test(at(PRESS).capacity(0) == 8 * 41472,
                     "Fitted press / " + a.text("Notice"));
                 a.dismiss();
             }
@@ -223,7 +224,7 @@ final class BulkTests {
                 a.open(page);
             }
             case 169 -> {
-                test(tank().capacity() == 256000 && tank().insert("Water", 34000, false) == 34000,
+                test(tank().capacity() == 128000 && tank().insert("Water", 34000, false) == 34000,
                     "Fitted fluid drawer / " + a.text("Notice"));
                 a.dismiss();
             }
@@ -248,13 +249,13 @@ final class BulkTests {
                 a.click("UtilityPulse");
             }
             case 200 -> {
-                test(at(PUSH).count(0) == 7 && at(offset(PUSH, Direction.UP)).count(0) == 16,
+                test(at(PUSH).count(0) == 19 && at(offset(PUSH, Direction.UP)).count(0) == 4,
                     "Pusher respects quota / " + a.text("Notice"));
                 a.click("UtilityRate");
             }
             case 204 -> a.click("UtilityRate");
             case 208 -> a.click("UtilityRun");
-            case 212, 238, 262, 286, 306, 336, 356, 372, 396 -> a.dismiss();
+            case 212, 238, 262, 286, 306, 336, 358, 372, 396 -> a.dismiss();
             case 216 -> {
                 put(PULL, Cabinet.DRAWER);
                 above(PULL, Cabinet.CHEST);
@@ -262,8 +263,11 @@ final class BulkTests {
                 tool(PULL, "Puller");
             }
             case 232, 250, 282, 326, 354 -> a.click("UtilityPulse");
-            case 236 -> test(at(PULL).count(0) == 9 && at(offset(PULL, Direction.UP)).contents().isEmpty(),
-                "Pull exact stock / " + a.text("Notice"));
+            case 236 -> {
+                test(at(PULL).count(0) == 4 && at(offset(PULL, Direction.UP)).count(0) == 5,
+                    "Pull one quota / " + a.text("Notice"));
+                a.click("UtilityRun");
+            }
             case 242 -> {
                 put(SPRING, FLUID);
                 above(SPRING, FLUID);
@@ -309,6 +313,10 @@ final class BulkTests {
                 tool(COLLECT, "Collector");
             }
             case 353 -> DroppedItems.drop(world, x(COLLECT)+.5, y(COLLECT)+1.35, z(COLLECT)+.5, new ItemStack(TORCH, 5));
+            case 356 -> {
+                test(at(COLLECT).count(0) == 4, "Collector respects the four-item quota");
+                a.click("UtilityPulse");
+            }
             case 360 -> {
                 put(GAUGE, FLUID + "_2");
                 test(water(GAUGE).insert("Water", 16000, false) == 16000, "Fill only first front");
@@ -322,6 +330,8 @@ final class BulkTests {
                 test(Cabinet.toggleLock(world, creative, a.ref().getUuid(), new ItemStack(ORE)), "Set type for provider");
                 tool(creative, "Provider");
                 var ref = a.ref().getReference();
+                test(a.ref().getUuid().equals(new java.util.UUID(0,44)), "Only grant a test actor");
+                PermissionsModule.get().addUserPermission(a.ref().getUuid(), java.util.Set.of(PermissionsModule.ROOT));
                 Player.setGameMode(ref, GameMode.Creative, ref.getStore());
             }
             case 392 -> a.click("UtilityPulse");
@@ -330,8 +340,54 @@ final class BulkTests {
                     "Supply a creative copy without changing the store / " + a.text("Notice"));
                 var ref = a.ref().getReference();
                 Player.setGameMode(ref, GameMode.Adventure, ref.getStore());
+                PermissionsModule.get().removeUserPermission(a.ref().getUuid(), java.util.Set.of(PermissionsModule.ROOT));
             }
-            case 399 -> verify();
+            case 399 -> {
+                a.dismiss();
+                test(port(BIN).insert(new ItemStack(ORE,3),true)==0, "Manual discard does not arm the pipe");
+            }
+            case 403 -> { setup(BIN); open(BIN); }
+            case 407 -> a.click("Controls");
+            case 411 -> a.click("Arrange");
+            case 415, 427, 431, 459, 463 -> a.click("UtilityRun");
+            case 419 -> {
+                test(a.text("Notice").contains("PERMANENT LOSS") && a.text("UtilityRunText").contains("Confirm")
+                    && port(BIN).insert(new ItemStack(ORE,3),true)==0, "Warning does not spend a delivery / " + a.text("Notice"));
+                a.click("UtilityNext");
+            }
+            case 421, 423 -> a.click("UtilityNext");
+            case 435 -> {
+                test(a.text("UtilityRunText").contains("Armed") && port(BIN).insert(new ItemStack(ORE,3),false)==3
+                    && at(BIN).count(0)==at(BIN).capacity(0), "Confirm destructive drawer overflow / " + a.text("Notice"));
+                a.dismiss();
+            }
+            case 439 -> tool(GAUGE, "Overflow");
+            case 443 -> a.click("UtilityNext");
+            case 447 -> a.click("UtilityFit");
+            case 451 -> a.click("Lock");
+            case 455 -> test(water(GAUGE).insert("Water",17,true)==0, "Locked liquid needs fresh approval");
+            case 467 -> {
+                test(a.text("UtilityRunText").contains("Armed") && water(GAUGE).insert("Water",17,false)==17
+                    && water(GAUGE).amount()==16000 && water(GAUGE).insert("Lava",17,false)==0,
+                    "Confirmed liquid disposal keeps a full first cell and refuses another liquid / " + a.text("Notice"));
+                a.click("UtilityNext");
+            }
+            case 471 -> {
+                test(a.text("UtilityNextText").contains("3 / 3"), "Select third utility independently");
+                hold(new ItemStack("Stowage_Drawer_Pusher"));
+            }
+            case 474 -> a.click("UtilityFit");
+            case 478 -> {
+                test(!ItemStack.isEmpty(bar.getItemStack((short)0)) && a.text("Notice").contains("Hold a plain"),
+                    "An unreviewed hand replacement cannot pay the third socket");
+                a.click("UtilityFit");
+            }
+            case 482 -> {
+                test(a.text("UtilityFitText").contains("Pusher") && ItemStack.isEmpty(bar.getItemStack((short)0)),
+                    "Third paid socket keeps the other two / " + a.text("Notice"));
+                a.dismiss();
+            }
+            case 488 -> verify();
         }
     }
     void verify() {
@@ -341,14 +397,17 @@ final class BulkTests {
         test(water(SPRING).amount() == 250 && at(GLASS).count(0) == 1
             && at(GLASS).sample().getItemId().equals("Stowage_Obsidian"), "Generator products");
         test(at(COLLECT).count(0) == 5, "Collect only neighbouring loose items");
+        test(port(BIN).insert(new ItemStack(ORE,3),true)==3 && at(BIN).count(0)==at(BIN).capacity(0)
+            && water(GAUGE).insert("Water",17,true)==17 && water(GAUGE).amount()==16000,
+            "Explicit item and liquid overflow survive reload without changing either balance");
         var reading = SignalReadings.read(world, x(GAUGE), y(GAUGE), z(GAUGE), SignalReadings.Kind.FLUID);
         test(reading != null && reading.level() == 0 && reading.fraction() == .5, "Selected signal and total level");
-        test(at(PRESS).count(0) == 1 && at(PRESS).capacity(0) == 256 * new ItemStack(COPPER).getItem().getMaxStack()
+        test(at(PRESS).count(0) == 1 && at(PRESS).capacity(0) == 8 * 41472
             && at(DOUBLE).count(0) == 8 && at(DOUBLE).count(1) == 0, "Persistent compact balances");
         test(at(ARMOURY).slots() == 4096 && at(ARMOURY).contents().size() == 2
             && axe().equals(port(ARMOURY).extract(1, item -> item.equals(axe()), true)), "Exact worn equipment after load");
         test(at(DRAWER).count(0) == 33 * new ItemStack(ORE).getItem().getMaxStack()
-            && tank().amount() == 34000 && tank().capacity() == 256000, "Fitted item and fluid drawers survive");
+            && tank().amount() == 34000 && tank().capacity() == 128000, "Fitted item and fluid drawers survive");
         test(at(TRAY).reserved(7) && at(TRAY).excluded(7) && at(TRAY).displaySlot() == 7 && at(TRAY).displayTurn() == 1
             && at(TRAY).count(0) == 10 && port(TRAY).extract(25, item -> true, true).equals(new ItemStack(ORE, 10)),
             "Persistent tray design and contents");

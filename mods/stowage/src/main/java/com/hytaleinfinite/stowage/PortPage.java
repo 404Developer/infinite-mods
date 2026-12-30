@@ -118,7 +118,7 @@ public final class PortPage extends BlockScreen {
             if (!bag.permits(Fitting.DEPOSIT, sample) || bag.protectedSlot(index) || surplus <= 0 || !port.canInsert()
                     || !Cargo.same(sample, output.extract(1, s -> Cargo.same(s, sample), true))) return null;
             var offer = sample.withQuantity(Math.min(surplus, sample.getQuantity()));
-            int n = port.insert(offer, true);
+            int n = Disposal.preserve(() -> port.insert(offer, true));
             return n >= port.minimumInsert() && n > 0 && n <= offer.getQuantity()
                 ? new Quote(true, index, offer.withQuantity(n)) : null;
         }
@@ -160,8 +160,8 @@ public final class PortPage extends BlockScreen {
         if (pending.deposit) {
             if (!pack.replace(shell, written)) return;
             shell = written;
-            port = resolve();
-            int moved = port == null ? 0 : port.insert(pending.stack, false);
+            var destination = resolve();
+            int moved = destination == null ? 0 : Disposal.preserve(() -> destination.insert(pending.stack, false));
             if (moved < n) {
                 var remainder = pending.stack.withQuantity(n - moved);
                 StackSpace.refund(bag.space(), bag.items(), pending.index, remainder);

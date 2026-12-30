@@ -100,6 +100,12 @@ final class Unpack extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
             var held = p.creative.get();
             if (!p.original.equals(held) || !p.creative.replace(held, new ItemStack(held.getItemId(), 1))) return null;
         }
+        if (!RecoveryShell.claim(p.original)) {
+            // The archive is retained on I/O failure. Return the receipt rather
+            // than paying out a second copy or restoring unverified contents.
+            com.hytaleinfinite.api.item.ScatterOnBreak.release(world, pos, java.util.List.of(p.original));
+            return null;
+        }
         return p;
     }
 

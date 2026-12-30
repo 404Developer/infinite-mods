@@ -14,7 +14,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
-/** Bounded transfers between loaded, authorised faces. Never use a return tag, void or creative endpoint. */
+/** Bounded transfers between loaded, authorised faces. Only new offers may use armed overflow. */
 final class MachineFeed {
     private MachineFeed() {}
 
@@ -46,6 +46,32 @@ final class MachineFeed {
                 if (!rule.pipe.fluid(rule, face, from.fluid())) continue;
                 if (pump(from, flow == 1 ? next : pos, to, flow == 1 ? pos : next, rule.pipe.limit(true),
                         () -> owner.slot().get() == shell && open(world,pos,face)) > 0) return;
+            }
+        }
+    }
+
+    /** The section carrying the pump is the only one with physical connections. */
+    static void run(World world, long pos, Cistern owner) {
+        var rack = owner.gear();
+        if (rack == null || !owner.intact()) return;
+        var rule = rack.pump();
+        if (rule == null || !rule.pipe.due(world.getTick())) return;
+        var body = owner.body(0);
+        if (body == null || body.owner() != owner || body.paused() || !body.endsLoaded()) return;
+        for (var face : Direction.ALL) {
+            int flow = rule.pipe.flow(face);
+            if (flow == 0 || !open(world,pos,face)) continue;
+            var home = owner.fluidPort(face);
+            if (home == null) continue;
+            long next = offset(pos,face);
+            for (var other : liquids(world, next, face.opposite())) {
+                var from = flow == 1 ? other : home;
+                var to = flow == 1 ? home : other;
+                if (owner.gear() != rack || owner.body(0) != body || body.paused()) return;
+                if (!rule.pipe.fluid(rule, face, from.fluid())) continue;
+                if (pump(from, flow == 1 ? next : pos, to, flow == 1 ? pos : next, rule.pipe.limit(true),
+                        () -> owner.gear() == rack && owner.body(0) == body && !body.paused()
+                            && body.endsLoaded() && open(world,pos,face)) > 0) return;
             }
         }
     }
@@ -84,19 +110,14 @@ final class MachineFeed {
 
     static int pump(FluidPort from, long a, FluidPort to, long b, int limit, BooleanSupplier active) {
         if (limit <= 0 || !from.canExtract() || !to.canInsert() || !active.getAsBoolean()
-                || FluidLookup.identity(from) == FluidLookup.identity(to)
                 || FluidLookup.storageKey(from,a).equals(FluidLookup.storageKey(to,b))) return 0;
         String id = from.fluid();
         if (!PackUnit.fluid(id)) return 0;
-        int preview = from.extract(id, Math.min(from.amount(), limit), true);
-        if (preview <= 0) return 0;
-        int accepted = Math.min(preview, to.insert(id, preview, true));
-        if (accepted <= 0 || !active.getAsBoolean()) return 0;
-        int taken = from.extract(id, accepted, false);
-        if (taken <= 0) return 0;
-        int received = to.insert(id, taken, false);
-        if (received < taken) from.insert(id, taken - received, false);
-        return received;
+        return deliver(from,to,id,limit,active);
+    }
+
+    static int deliver(FluidPort from, FluidPort to, String id, int limit, BooleanSupplier active) {
+        return FluidLookup.move(from, to, limit, () -> id.equals(from.fluid()) && active.getAsBoolean());
     }
 
     private static void items(World world, long pos, Cabinet store, FittingRule rule) {
@@ -137,8 +158,14 @@ final class MachineFeed {
         if (ItemStack.isEmpty(paid)) return 0;
         int accepted = Cargo.same(paid,sample) ? to.insert(paid,false) : 0;
         int left = paid.getQuantity() - accepted;
-        if (left > 0) left -= from.insert(paid.withQuantity(left),false);
-        if (left > 0) DroppedItems.drop(world,x(a)+.5,y(a)+.5,z(a)+.5,paid.withQuantity(left));
+        if (left > 0) refund(world, a, from, paid.withQuantity(left));
         return accepted;
+    }
+
+    /** An input may have been refilled during another machine's callback. This is a
+     * reversal of a failed delivery, never a new offer to an armed disposal fitting. */
+    static void refund(World world, long pos, ItemPort from, ItemStack remainder) {
+        int left = remainder.getQuantity() - Disposal.preserve(() -> from.insert(remainder,false));
+        if (left > 0) DroppedItems.drop(world,x(pos)+.5,y(pos)+.5,z(pos)+.5,remainder.withQuantity(left));
     }
 }

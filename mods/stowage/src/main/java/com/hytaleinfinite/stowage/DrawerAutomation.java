@@ -21,8 +21,11 @@ final class DrawerAutomation {
     private DrawerAutomation() {}
 
     static void tick(World world, long pos, Cabinet store, Cistern tank) {
-        var tool = (store != null ? store.fittings() : tank.fittings()).tool();
-        if (tool != null && tool.due(world.getTick())) pulse(world, pos, store, tank, tool);
+        var rack = store != null ? store.fittings() : tank.fittings();
+        for (int i = 0; i < DrawerFittings.UTILITY_SLOTS; i++) {
+            var tool = rack.tool(i);
+            if (tool != null && tool.due(world.getTick())) pulse(world, pos, store, tank, tool);
+        }
     }
 
     private static boolean contact(World world, long pos, Direction side) {
@@ -49,7 +52,7 @@ final class DrawerAutomation {
         if (tank != null) return liquid(world, pos, tank, tool);
         var home = Wall.open(world, pos, side, null);
         boolean push = tool.type() == Pusher;
-        if (home == null || home.root != store || store.fittings().tool() != tool
+        if (home == null || home.root != store || !store.fittings().contains(tool)
                 || (store.closed(side) & (push ? 2 : 1)) != 0) return 0;
         int n = items(world, pos, home, tool);
         if (n > 0) BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
@@ -59,7 +62,7 @@ final class DrawerAutomation {
     private static int liquid(World world, long pos, Cistern tank, DrawerUtility tool) {
         var body = tank.body(tool.cell());
         var side = tool.face();
-        var port = body == null ? null : body.port(side, 0, () -> tank.fittings().tool() == tool);
+        var port = body == null ? null : body.port(side, 0, () -> tank.fittings().contains(tool));
         if (port == null) return 0;
         if (tool.type() == Spring || tool.type() == Drip) {
             String id = tool.type() == Spring ? "Water" : "Lava";
@@ -68,7 +71,12 @@ final class DrawerAutomation {
         }
         long next = offset(pos, side);
         for (var other : FluidLookup.findAll(world, x(next), y(next), z(next), side.opposite())) {
-            int n = tool.type() == Pusher ? FluidLookup.move(port, other, 250) : FluidLookup.move(other, port, 250);
+            int limit = StowageSettings.current().liquidBatch();
+            var from = tool.type() == Pusher ? port : other;
+            var to = tool.type() == Pusher ? other : port;
+            if (!from.canExtract() || !to.canInsert() || from.amount() <= 0) continue;
+            int n = MachineFeed.deliver(from, to, from.fluid(), limit,
+                () -> tank.fittings().contains(tool) && contact(world,pos,side));
             if (n > 0) return n;
         }
         return 0;
@@ -76,6 +84,7 @@ final class DrawerAutomation {
 
     private static int items(World world, long pos, Wall home, DrawerUtility tool) {
         var store = home.root;
+        int quota = StowageSettings.current().itemBatch();
         var side = tool.face();
         long next = offset(pos, side);
         int cell = tool.cell();
@@ -83,18 +92,18 @@ final class DrawerAutomation {
             var glass = new ItemStack("Stowage_Obsidian");
             if (store.put(cell, glass, true) == 0 || (store.closed(side.opposite()) & 1) != 0
                     || !source(world, pos, side, "Water") || !source(world, pos, side.opposite(), "Lava")
-                    || !home.live() || store.fittings().tool() != tool) return 0;
+                    || !home.live() || !store.fittings().contains(tool)) return 0;
             return store.put(cell, glass, false);
         }
         if (tool.type() == Collector) {
             var corner = new Vector3d(x(next), y(next), z(next));
             return DroppedItems.collect(world, corner, new Vector3d(corner).add(1, 1, 1), new ItemPort() {
-                int left = 16;
+                int left = quota;
                 @Override public ItemStack extract(int limit, Predicate<ItemStack> filter, boolean simulate) { return null; }
                 @Override public boolean canExtract() { return false; }
                 @Override public int insert(ItemStack offer, boolean simulate) {
-                    if (left == 0 || !home.live() || store.fittings().tool() != tool) return 0;
-                    int n = store.put(cell, offer.withQuantity(Math.min(left, offer.getQuantity())), simulate);
+                    if (left == 0 || !home.live() || !store.fittings().contains(tool)) return 0;
+                    int n = store.fromUtility(cell, offer.withQuantity(Math.min(left, offer.getQuantity())), simulate);
                     if (!simulate) left -= n;
                     return n;
                 }
@@ -108,27 +117,32 @@ final class DrawerAutomation {
         if (tool.type() == Pusher) {
             var sample = store.sample(cell);
             if (!other.canInsert() || sample == null || store.count(cell) == 0) return 0;
-            var offer = sample.withQuantity(Math.min(16, Math.min(store.count(cell), sample.getItem().getMaxStack())));
             var revision = store.revision();
+            boolean vending = store.reservedForVending(cell);
+            var provider = store.fittings().provider(cell);
+            var offer = vending ? DrawerVending.offer(world, pos, store, provider, quota)
+                : sample.withQuantity(Math.min(quota, Math.min(store.count(cell), sample.getItem().getMaxStack())));
+            if (offer == null) return 0;
             int n = Math.min(offer.getQuantity(), other.previewInsertFrom(home, offer));
-            if (n <= 0 || !home.live() || revision != store.revision() || store.fittings().tool() != tool) return 0;
+            if (n <= 0 || !home.live() || revision != store.revision() || !store.fittings().contains(tool)) return 0;
+            if (vending) {
+                var verified = DrawerVending.offer(world, pos, store, provider, n);
+                return verified == null || !home.live() || store.revision() != revision ? 0 : other.insert(verified, false);
+            }
             return store.withdraw(store.start(cell), n, other);
         }
         var source = other.outputsOnly();
         if (source == null || !source.canExtract()) return 0;
-        var offer = source.extract(16, item -> store.put(cell, item, true) > 0, true);
-        if (ItemStack.isEmpty(offer) || !home.live() || store.fittings().tool() != tool) return 0;
-        int n = store.put(cell, offer, true);
+        var offer = source.extract(quota, item -> store.fromUtility(cell, item, true) > 0, true);
+        if (ItemStack.isEmpty(offer) || !home.live() || !store.fittings().contains(tool)) return 0;
+        int n = store.fromUtility(cell, offer, true);
         if (n <= 0) return 0;
         var taken = source.extract(n, item -> Cargo.same(item, offer), false);
         if (ItemStack.isEmpty(taken)) return 0;
-        int received = home.live() && store.fittings().tool() == tool && Cargo.same(taken, offer)
-            && (store.closed(side) & 1) == 0 ? store.put(cell, taken, false) : 0;
+        int received = home.live() && store.fittings().contains(tool) && Cargo.same(taken, offer)
+            && (store.closed(side) & 1) == 0 ? store.fromUtility(cell, taken, false) : 0;
         int left = taken.getQuantity() - received;
-        if (left > 0) {
-            left -= other.insert(taken.withQuantity(left), false);
-            if (left > 0) DroppedItems.drop(world, x(next) + .5, y(next) + .5, z(next) + .5, taken.withQuantity(left));
-        }
+        if (left > 0) MachineFeed.refund(world, next, other, taken.withQuantity(left));
         return received;
     }
 }

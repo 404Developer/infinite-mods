@@ -2,7 +2,7 @@ plugins {
     id("infinite.mod")
 }
 
-version = "0.9.0"
+version = "0.10.0"
 
 infiniteMod {
     name = "API"

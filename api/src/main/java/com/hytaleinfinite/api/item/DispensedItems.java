@@ -17,6 +17,16 @@ public final class DispensedItems {
         Result apply(World world, long dest, Direction front, ItemContainer source, short slot, ItemStack stack);
     }
 
+    /** Use with a dedicated output tray. A refused exchange leaves both
+     * inventories and the target unchanged. */
+    @FunctionalInterface
+    public interface Exchange {
+        Result apply(World world, long dest, Direction front, ItemContainer source, short slot,
+                     ItemStack stack, ItemContainer returns);
+    }
+
+    private static final List<Exchange> EXCHANGES = new CopyOnWriteArrayList<>();
+
     private static final List<Action> ACTIONS = new CopyOnWriteArrayList<>();
 
     private static final List<Action> USE_ACTIONS = new CopyOnWriteArrayList<>();
@@ -38,6 +48,23 @@ public final class DispensedItems {
 
     public static Result use(World world, long dest, Direction front, ItemContainer source, short slot) {
         return dispatch(USE_ACTIONS, world, dest, front, source, slot);
+    }
+
+    /** Programs with no return inventory never attempt an exchange. */
+    public static Runnable registerExchange(Exchange action) {
+        EXCHANGES.add(action);
+        return () -> EXCHANGES.remove(action);
+    }
+
+    public static Result use(World world, long dest, Direction front, ItemContainer source, short slot, ItemContainer returns) {
+        var handled = use(world, dest, front, source, slot);
+        if (handled != Result.PASS || returns == null || returns == source) return handled;
+        var stack = source.getItemStack(slot);
+        for (var exchange : EXCHANGES) {
+            var result = exchange.apply(world, dest, front, source, slot, stack, returns);
+            if (result != Result.PASS) return result;
+        }
+        return Result.PASS;
     }
 
     public static Result apply(World world, long dest, Direction front, ItemContainer source, short slot) {

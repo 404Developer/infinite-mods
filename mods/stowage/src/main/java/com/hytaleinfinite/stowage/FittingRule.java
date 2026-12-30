@@ -83,8 +83,10 @@ final class FittingRule {
         .append(new KeyedCodec<>("Deny", Codec.BOOLEAN), (p, v) -> p.deny = v, p -> p.deny).add()
         .append(new KeyedCodec<>("ChildFirst", Codec.BOOLEAN), (p, v) -> p.childFirst = v, p -> p.childFirst).add()
         .append(new KeyedCodec<>("Samples", SimpleItemContainer.CODEC), (p, v) -> p.samples = v, p -> p.samples).add()
+        .append(new KeyedCodec<>("RefillSlots", Codec.INT_ARRAY), (p, v) -> p.refillSlots = v, p -> p.refillSlots).add()
         .append(new KeyedCodec<>("Unit", PackUnit.CODEC), (p, v) -> p.unit = v, p -> p.unit).add()
         .append(new KeyedCodec<>("SupplySeed", ItemStack.CODEC), (p,v) -> p.seed=v, p -> p.seed).add()
+        .append(new KeyedCodec<>("Vending", Codec.UUID_STRING), (p,v) -> p.vending=v, p -> p.vending).add()
         .append(new KeyedCodec<>("Deck", ReelDeck.CODEC), (p,v) -> p.deck = v, p -> p.deck).add()
         .append(new KeyedCodec<>("Work", WorkOrder.CODEC), (p,v) -> p.work = v, p -> p.work).add()
         .append(new KeyedCodec<>("Press", Compactor.CODEC), (p,v) -> p.press = v, p -> p.press).add()
@@ -99,14 +101,64 @@ final class FittingRule {
     PackUnit unit;
     Pipeline pipe;
     ItemStack seed;
+    java.util.UUID vending;
     ReelDeck deck;
     WorkOrder work;
     Compactor press;
     Disposal bin;
     Mode mode = Mode.DEFAULT;
-    SimpleItemContainer samples = new SimpleItemContainer((short) 9);
+    static final short MAX_SAMPLES = 16;
+    SimpleItemContainer samples = new SimpleItemContainer(MAX_SAMPLES);
+    private int[] refillSlots;
 
-    static int limit(ItemStack module) { return Fitting.type(module).advanced(module) ? 9 : 4; }
+    int refillSlot(int index) { return refillSlots == null ? 0 : refillSlots[index]; }
+
+    boolean aim(int index, int target) {
+        if (index < 0 || index >= 12 || target < 0 || target > Refill.HAND
+                || ItemStack.isEmpty(samples.getItemStack((short) index))) return false;
+        if (refillSlots == null) refillSlots = new int[12];
+        refillSlots[index] = target;
+        return true;
+    }
+
+    void clearSample(int index) {
+        samples.setItemStackForSlot((short) index, ItemStack.EMPTY, false);
+        if (index == 8) expand();
+        if (refillSlots != null) refillSlots[index] = 0;
+    }
+
+    void clearSamples() {
+        samples = new SimpleItemContainer(MAX_SAMPLES);
+        refillSlots = null;
+    }
+
+    private boolean validTargets(ItemStack module) {
+        if (refillSlots == null) return true;
+        if (Fitting.type(module) != Fitting.REFILL || !Fitting.REFILL.advanced(module)
+            || samples.getCapacity() != MAX_SAMPLES || refillSlots.length != 12) return false;
+        for (short i = 0; i < refillSlots.length; i++)
+            if (refillSlots[i] < 0 || refillSlots[i] > Refill.HAND
+                    || refillSlots[i] != 0 && ItemStack.isEmpty(samples.getItemStack(i))) return false;
+        return true;
+    }
+
+    static int limit(ItemStack module) {
+        var kind = Fitting.type(module);
+        boolean advanced = kind.advanced(module);
+        return switch (kind) {
+            case REFILL -> advanced ? 12 : 6;
+            case TOOL -> 8;
+            case CONSUMABLE -> advanced ? 8 : 4;
+            default -> advanced ? MAX_SAMPLES : 9;
+        };
+    }
+
+    // An older advanced tool or potion filter can have a ninth entry. Keep
+    // showing and matching it until cleared, but never fill that slot again.
+    int visibleSamples(ItemStack module) {
+        return limit(module) == 8 && samples.getCapacity() == 9
+            && !ItemStack.isEmpty(samples.getItemStack((short) 8)) ? 9 : limit(module);
+    }
     static int modes(ItemStack module) { return Fitting.type(module).advanced(module) ? Mode.values().length : 4; }
 
     @SuppressWarnings("deprecation")
@@ -127,9 +179,11 @@ final class FittingRule {
             }
             if (!meta.isDocument(KEY)) return null;
             var rule = module.getFromMetadataOrNull(DATA);
-            if (rule == null || rule.version != 1 || rule.samples.getCapacity() != 9 || rule.mode.ordinal() >= modes(module)
+            if (rule == null || rule.version != 1 || rule.samples.getCapacity() != 9 && rule.samples.getCapacity() != MAX_SAMPLES
+                    || rule.mode.ordinal() >= modes(module) || !rule.validTargets(module)
                     || !java.util.Objects.equals(rule.provider,FittingProviders.signature(module))
                     || rule.seed != null && !Supply.accepts(module,rule.seed)
+                    || rule.vending != null && (rule.seed == null || rule.paused || !Supply.CREATIVE.equals(module.getItemId()))
                     || (kind == Fitting.PLAYER) != (rule.deck != null) || rule.deck != null && !rule.deck.valid(module)
                     || WorkOrder.role(kind) != (rule.work != null) || rule.work != null && !rule.work.valid(module)
                     || (kind == Fitting.COMPACTOR) != (rule.press != null) || rule.press != null && !rule.press.valid(module)
@@ -138,11 +192,14 @@ final class FittingRule {
                     || rule.unit != null && (!rule.unit.valid(module) || rule.paused && rule.unit.stored != 0)
                     || rule.childFirst && kind != Fitting.NEST || !kind.filter && (rule.mode != Mode.DEFAULT
                     || rule.deny || !rule.samples.isEmpty()) || !SaveNumbers.fitting(meta.getDocument(KEY)).equals(CODEC.encode(rule))) return null;
-            for (short i = 0; i < 9; i++) {
+            boolean legacy = rule.samples.getCapacity() == 9;
+            int bound = legacy ? kind.advanced(module) ? 9 : 4 : limit(module);
+            for (short i = 0; i < rule.samples.getCapacity(); i++) {
                 var sample = rule.samples.getItemStack(i);
                 if (ItemStack.isEmpty(sample)) continue;
-                if (i >= limit(module) || !sampleAllowed(sample) && !Cargo.withdrawalOnly(sample) || sample.getQuantity() != 1) return null;
+                if (i >= bound || !sampleAllowed(sample) && !Cargo.withdrawalOnly(sample) || sample.getQuantity() != 1) return null;
             }
+            if (legacy && rule.visibleSamples(module) <= limit(module)) rule.expand();
             // Verify the encoded record before normalising an older armed filter.
             if (rule.bin != null && !rule.bin.restore(rule)) return null;
             return rule;
@@ -181,8 +238,20 @@ final class FittingRule {
         return Cargo.allowed(stack) && !Fitting.known(stack.getItemId());
     }
 
+    private void expand() {
+        if (samples.getCapacity() == MAX_SAMPLES) return;
+        var old = samples;
+        samples = new SimpleItemContainer(MAX_SAMPLES);
+        for (short i = 0; i < old.getCapacity(); i++) {
+            var item = old.getItemStack(i);
+            if (!ItemStack.isEmpty(item)) samples.setItemStackForSlot(i, item, false);
+        }
+    }
+
     boolean sample(ItemStack item, int limit) {
-        if (!sampleAllowed(item) || limit > 9 || limit <= 0) return false;
+        if (!sampleAllowed(item) || limit > samples.getCapacity() || limit <= 0) return false;
+        if (samples.getCapacity() > limit && !ItemStack.isEmpty(samples.getItemStack((short) limit))
+                && Cargo.same(samples.getItemStack((short) limit), item)) return false;
         short empty = -1;
         for (short i = 0; i < limit; i++) {
             var there = samples.getItemStack(i);

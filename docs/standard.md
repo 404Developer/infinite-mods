@@ -1,12 +1,13 @@
 # The Infinite standard
 
-This page explains how to make a mod's blocks work with the Infinite mods and with each other's:
-rotation, energy, items, machines' recipes, screens, machines that players build from parts, and
-the tools they use to inspect them.
-Everything here comes from `Infinite:API`. Depend on it in your manifest:
+Use these interfaces to connect blocks to other Infinite mods. This guide covers rotation,
+energy, items, recipes, screens, multiblock machines and inspection tools.
+
+This development branch uses `Infinite:API` 0.10.0. Include the following dependency
+when compiling against its interfaces. The published pack 0.0.10 still uses 0.9.0.
 
 ```json
-"Dependencies": { "Infinite:API": ">=0.7.0" }
+"Dependencies": { "Infinite:API": ">=0.10.0" }
 ```
 
 To use the Java parts, compile against the API jar (`compileOnly`) and don't bundle it. The
@@ -1109,6 +1110,51 @@ Use `ItemPort.storageBase` for multiple faces of a single block. When several bl
 share storage, return the same live object for each position from `registerStorage`.
 The stock ledger compares these references by identity. Returning null keeps the ordinary
 storage base. Each block ID accepts one receiver and one storage rule.
+
+### Counted stock and refunds
+
+An automated port can have a destructive overflow rule. Ordinary `insert` reports
+how many units that port accepted, including anything a player chose to discard.
+An order, a catalogue or a refund needs the quantity actually stored. In API 0.10.0
+use [StockTransfer](../api/src/main/java/com/hytaleinfinite/api/StockTransfer.java)
+on the owning world thread. Apply it to the preview and to the payment. The scope
+travels through synchronous adapters. It expires when the call returns or throws.
+
+```java
+int room = StockTransfer.insert(destination, offer, true);
+int stored = room > 0 ? StockTransfer.insert(destination, offer.withQuantity(room), false) : 0;
+int retained = offer.getQuantity() - stored;
+```
+
+The example assumes the caller still owns the offer. Retain the refused units at
+the source. Recheck the exact stack, position, permissions and any price before
+debiting. A preview cannot reserve capacity. For a priced withdrawal use
+`StockTransfer.extract(source, max, filter, simulate)`. For an aggregate call,
+use `StockTransfer.preserve(() -> port.insertStock(sample, units, simulate))`.
+An implementation seeing `StockTransfer.preserving()` must exclude synthetic
+supplies and report only real stock. A bridge cannot impose this rule on a
+provider which ignores the contract.
+
+### Liquid payments
+
+Use [FluidLookup.move](../api/src/main/java/com/hytaleinfinite/api/fluid/FluidLookup.java)
+for a direct transfer. Give a multi-output port the exact liquid ID with
+`move(from, to, id, max)`. The displayed volume may belong to another liquid.
+For a paid catalogue, wrap both reads and writes in `StockTransfer.preserve`.
+Query each reservoir once and keep its face, filter and permission checks intact.
+
+A source can implement [FluidPort.sendFluid](../api/src/main/java/com/hytaleinfinite/api/fluid/FluidPort.java).
+Lock the physical source, offer up to the quoted number of mB through the single
+callback and debit exactly what the receiver reports. Release the lock in
+`finally`. If the receiver takes two of seven mB, the other five stay in the
+source. A refused transfer costs zero even on an output-only valve.
+
+The default implementation signals that reservations are unsupported. The legacy
+path rechecks the quote and attempts to return rejected liquid through the same
+port. An output-only add-on lacking the reservation hook cannot guarantee a
+refund after a late refusal. The server logs any unresolved amount. An add-on
+that changes stock and then throws has no reliable receipt. Avoid using either
+kind of provider for guaranteed orders.
 
 ### Reading Kinetic equipment from a server plugin
 

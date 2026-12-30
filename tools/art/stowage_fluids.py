@@ -108,10 +108,6 @@ def layout(folder):
     button("Close", 563, 20, 89, 34, "Close")
     for i in range(4):
         button("Cell"+str(i+1), 24, 76+i*59, 626, 51)
-    for i, line in enumerate(["Each section keeps its own liquid when lifted.",
-                              "Matching cisterns form a column of one liquid.",
-                              "Hold one tape per section to pack a whole column."]):
-        label("Tip"+str(i), 40, 145+36*i, 585, 34, 16, "cfbca5", line)
     label("Hand", 29, 39, 510, 21, 14, "cfbca5")
     label("PortHint", 36, 308, 408, 40, 15, "cfbca5", "Pause transfers before moving a live tank.")
     button("PortFace", 24, 310, 201, 38)
@@ -126,11 +122,19 @@ def layout(folder):
     button("Rename", 335, 407, 111, 40, "Rename")
     button("PackColumn", 455, 407, 195, 40, accent=True)
     out.append('  Group #RackBox { LayoutMode: Full; Visible: false;')
-    button("FitCapacity", 24, 463, 226, 40, "Fit held capacity", True)
+    button("FitCapacity", 24, 463, 108, 40, "Fit size", True)
+    button("UtilityNext", 140, 463, 110, 40)
     for i in range(4):
         button("Rack"+str(i), 258+i*100, 463, 92, 40)
     for i, key in enumerate(("Fit", "Run", "Face", "Rate", "Cell", "Pulse")):
         button("Utility"+key, 24+i%3*212, 511+i//3*48, 202, 40, accent=i in (0, 5))
+    out.append('  }')
+    out.append('  Group #TankBox { LayoutMode: Full; Visible: false;')
+    for i, key in enumerate(("Part", "Info", "Scope")):
+        label("Tank"+key, 40, 150+41*i, 594, 34, 16, "ffdb89" if i == 1 else "cfbca5")
+    button("TankArm", 455, 355, 195, 42, accent=True)
+    for i, key in enumerate(("Next", "Fit", "Upgrade", "Power", "Face", "Mode", "Rate", "Batch", "Filter")):
+        button("Tank"+key, 24+i%3*212, 463+i//3*48, 202, 40, accent=i in (1, 2))
     out.append('  }')
     out.append('  Group { Anchor: (Left: 16, Top: 610, Width: 642, Height: 53); Background: #171a22; }')
     label("Notice", 28, 610, 619, 53, 15, "ffdc9f")

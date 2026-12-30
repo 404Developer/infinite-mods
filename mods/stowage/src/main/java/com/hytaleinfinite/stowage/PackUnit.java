@@ -43,8 +43,18 @@ final class PackUnit {
         return used;
     }
 
+    @SuppressWarnings("deprecation")
     static ItemStack mount(ItemStack fitting) {
         var type = Fitting.type(fitting);
+        // Only a newly installed, unconfigured Advanced Pump starts with hand intake.
+        // Existing sockets and saved side settings keep their exact previous behaviour.
+        if (type == Fitting.PUMP && type.advanced(fitting)
+                && (fitting.getMetadata() == null || !fitting.getMetadata().containsKey(FittingRule.KEY))) {
+            var rule = FittingRule.read(FittingProviders.mount(fitting));
+            if (rule == null) return null;
+            rule.pipe.hand = 1;
+            return rule.write(fitting);
+        }
         if (!role(type)) return FittingProviders.mount(fitting);
         var rule = FittingRule.read(fitting);
         if (rule == null || rule.unit != null && rule.unit.stored != 0) return null;

@@ -45,6 +45,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
         .build();
 
     private PackPorts.Tank tank;
+    SupplyPort supplyPort; // Do not move this grant with the shell.
     final PackGauges.Badges badges = new PackGauges.Badges();
     // A meter payment changes the encoded shell, but not the cargo or its controls.
     // All other replacements, including a different item from a listener, retire open views.
@@ -79,7 +80,8 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
     }
 
     boolean live(World world, long pos, Direction face, UUID actor) {
-        if (!world.isInThread() || ItemStack.isEmpty(slot.get()) || !slot.get().getItemId().equals(kind)) return false;
+        if (!world.isInThread() || tank != null && tank.sending()
+                || ItemStack.isEmpty(slot.get()) || !slot.get().getItemId().equals(kind)) return false;
         return BlockEntities.get(type, world, x(pos), y(pos), z(pos)) == this
             && Wall.permitted(world, pos, face, actor);
     }
@@ -87,7 +89,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
     boolean lift(Carry carry, long pos, ItemStack expected) {
         var world = carry.world();
         if (WildsMark.on(Pack.read(expected), Fitting.BEDROLL) != null
-                || WildsLoad.count(carry) + WildsLoad.weight(expected) > WildsLoad.LIMIT
+                || !WildsLoad.accepts(carry, expected, 0)
                 || !PackProtection.editable(this, carry, pos) || !live(world, pos, null, carry.player().getUuid())
                 || slot.get() != expected || carry.receiver().insert(expected, true) != 1) return false;
         if (!StorageTransfer.during(world, p -> p == pos, () ->
@@ -103,7 +105,14 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
         if (!live(world, pos, side, null)) return null;
         if (Channels.bound(slot.get())) return ChannelPackPort.open(this, world, pos, side);
         if (Pack.read(slot.get()) == null) return null;
+        return port(world, pos, side, true);
+    }
+
+    private ItemPort port(World world, long pos, Direction side, boolean machine) {
         return new ItemPort() {
+            @Override public List<ItemPort> stockSources() {
+                return List.of(machine ? port(world, pos, side, false) : this);
+            }
             private boolean current(ItemStack before) {
                 return live(world, pos, side, null) && before == slot.get();
             }
@@ -133,7 +142,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
                 if (amount <= 0 || !current(before) || !Cargo.automatic(sample)) return 0;
                 var bag = Pack.read(before);
                 if (bag == null) return 0;
-                int n = add ? bag.insertAmount(sample, amount) : bag.extractAmount(sample, amount);
+                int n = add ? bag.fromPort(sample, amount) : bag.extractAmount(sample, amount);
                 if (n == 0) return 0;
                 var after = bag.write(before);
                 return after != null && current(before) && (simulate || slot.replace(before, after)) ? n : 0;
@@ -153,7 +162,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
                 var bag = Pack.read(before);
                 if (bag == null) return false;
                 for (var stack : offers) {
-                    if (!Cargo.automatic(stack) || bag.insert(stack) != stack.getQuantity()) return false;
+                    if (!Cargo.automatic(stack) || bag.fromPort(stack, stack.getQuantity()) != stack.getQuantity()) return false;
                 }
                 return bag.write(before) != null && current(before);
             }
@@ -168,6 +177,9 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
                 if (max <= 0 || !current(before)) return null;
                 var bag = Pack.read(before);
                 if (bag == null) return null;
+                var supply = machine && !Disposal.preserving() ? Fitting.SUPPLY.active(bag.sockets()) : null;
+                if (supply != null && supply.vending != null)
+                    return SupplyPort.copy(world,pos,PlacedPack.this,supply,max,bag::output,filter,() -> current(before));
                 for (short i = 0; i < bag.items().getCapacity(); i++) {
                     var item = bag.items().getItemStack(i);
                     if (bag.protectedSlot(i) || !Cargo.automatic(item) || !bag.output(item)) continue;

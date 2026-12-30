@@ -60,6 +60,8 @@ abstract class StorageBlock<T extends StorageBlock<T>> implements Component<Chun
         }
         String id = stack.getItemId();
         if (id.startsWith("Stowage_") && (id.endsWith("_Pack") || id.endsWith("_Travel_Trunk"))) return false;
+        // A fresh, unfilled second-colour shell is a native item state with no StowagePack data yet.
+        if (id.startsWith("*Stowage_") && id.contains("_Pack_State_Trim")) return false;
         if (id.startsWith("Kinetic_") && (id.endsWith("_Package") || id.startsWith("Kinetic_Toolbox_"))) {
             return false;
         }

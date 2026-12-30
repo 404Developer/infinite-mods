@@ -16,6 +16,50 @@ final class PackChecks {
     private static final List<String> TIERS = List.of("Field", "Copper", "Iron", "Gold", "Cobalt", "Adamantite");
     private static final int[] SLOTS = {27, 45, 54, 81, 108, 120}, SOCKETS = {1, 1, 2, 3, 5, 7};
 
+    private static void layout(ItemStack shell, int end, ItemStack variant, ItemStack light) {
+        var bag = Pack.read(shell);
+        bag.items().setItemStackForSlot((short)end, variant, false);
+        bag.plan("Remember", end, null);
+        bag.plan("Exclude", end-1, null);
+        bag.protect(0);
+        bag.items().setItemStackForSlot((short)(end-1), light, false);
+        check(bag.target(light, 9), "Set list before sorting");
+        var saved = bag.write(shell);
+        bag = Pack.read(saved);
+        check(bag != null && Cargo.same(variant, bag.memory(end)) && bag.excluded(end-1) && bag.protectedSlot(0),
+            "Layout and both protection words round-trip");
+        var panel = new PackLayout();
+        panel.open = true;
+        check(panel.size(bag,saved,"en-US")==end+1 && panel.current(saved) && !panel.current(shell),
+            "Projection belongs to the displayed shell");
+        for (int page=0; page<bag.pages(); page++) {
+            var grid = panel.grid(bag,page);
+            for (int j=0; j<27; j++) {
+                int index = page*27+j;
+                check(panel.slot(bag,index)==(index>end ? -1 : index) && grid.size()==27, "Safe page mapping " + index);
+            }
+        }
+        panel.find("does_not_exist_999");
+        check(panel.size(bag,saved,"en-US")==0 && panel.slot(bag,0)==-1, "No false empty search slot");
+        panel.find(variant.getItemId());
+        check(panel.size(bag,saved,"en-US")==1 && panel.slot(bag,0)==end && panel.slot(bag,1)==-1,
+            "Filtered slot zero points to the last real cargo slot");
+        bag.debit((short)end, variant.getQuantity());
+        check(bag.total(variant)==0 && panel.size(bag,saved,"en-US")==1
+            && panel.grid(bag,0).getFirst().getQuantity()==1 && bag.extractAmount(variant,1)==0,
+            "A remembered sample cannot be extracted");
+        check(bag.fit(new ItemStack(StackScale.DOUBLE.id)) && bag.insertAmount(variant,39)==39
+            && bag.units(end)==39, "Counted storage restores the exact sample to its old slot");
+        bag.items().setItemStackForSlot((short)5, light, false);
+        check(bag.sort(java.util.Comparator.comparing(ItemStack::getItemId)) && bag.units(end)==39
+            && bag.units(end-1)==3 && bag.units(0)==0 && bag.units(1)==3 && Cargo.count(bag.targets(), light)==9,
+            "Sorting preserves exclusion, remembered balances, protected spaces and packing lists");
+        if (end < 119) check(bag.upgrade("Stowage_Adamantite_Kit"), "Enlarge a planned pack");
+        var restored = Pack.read(bag.write(saved));
+        check(restored!=null && restored.excluded(end-1) && restored.units(end)==39
+            && Cargo.same(restored.memory(end), variant), "Upgrade and reload retain the layout");
+    }
+
     static void run(String ore, String torch) {
         var variant = new ItemStack(ore, 13, new BsonDocument("Origin", new BsonString("Foothills")));
         var light = new ItemStack(torch, 3);
@@ -23,6 +67,7 @@ final class PackChecks {
             var shell = new ItemStack("Stowage_" + TIERS.get(i) + "_Pack");
             var in = Pack.read(shell);
             int end = SLOTS[i] - 1;
+            layout(shell, end, variant, light);
             check(in != null && in.items().getCapacity() == SLOTS[i] && in.sockets().getCapacity() == SOCKETS[i]
                 && in.pages() == Math.ceilDiv(SLOTS[i], 27), "Capacity of " + shell.getItemId());
             in.items().setItemStackForSlot((short) end, variant, false);
@@ -166,5 +211,52 @@ final class PackChecks {
         after.target(torch, 0);
         check(after.refill(torch.withQuantity(19)) == 1 && after.refill(torch) == 2 && after.refill(torch) == 0,
             "Unlisted refill respects stack limit and available stock");
+
+        var auto = new Refill();
+        var pack = Pack.read(shell);
+        check(pack.fit(new ItemStack(Fitting.REFILL.upgrade)) && pack.target(torch, 9)
+            && pack.insert(torch.withQuantity(20)) == 20, "Supply automatic refill");
+        carry.bar().setItemStackForSlot((short) 0, pack.write(shell), false);
+        carry.bar().setItemStackForSlot((short) 1, ItemStack.EMPTY, false);
+        carry.bar().setItemStackForSlot((short) 2, torch, false);
+        auto.observe(carry);
+        check(auto.tick(carry, carry.hand(), null, 0) == 0, "An old unconfigured fitting stays manual");
+        var rule = Fitting.REFILL.active(pack.sockets());
+        check(rule.sample(torch,12) && pack.configure((short)0,rule), "Choose a sample to maintain automatically");
+        carry.bar().setItemStackForSlot((short) 0, pack.write(shell), false);
+        carry.bar().removeItemStackFromSlot((short) 2);
+        check(auto.tick(carry, carry.hand(), null, 0) == 9 && ItemStack.isEmpty(belt.get())
+            && carry.bar().getItemStack((short) 2).equals(torch.withQuantity(9)),
+            "An exhausted belt slot is preferred over the first gap");
+        check(auto.tick(carry, carry.hand(), null, 0) == 0
+            && Pack.read(carry.hand().get()).total(torch)==11, "No repeated refill payment");
+        pack = Pack.read(carry.hand().get());
+        rule = Fitting.REFILL.active(pack.sockets());
+        check(rule.aim(0,2) && pack.configure((short)0,rule), "Choose the second belt slot");
+        carry.bar().setItemStackForSlot((short) 0, pack.write(shell), false);
+        carry.bar().setItemStackForSlot((short) 1, other, false);
+        check(auto.tick(carry, carry.hand(), null, 0)==0 && belt.get().equals(other)
+            && Pack.read(carry.hand().get()).total(torch)==11, "Never overwrite a different variant");
+        carry.bar().removeItemStackFromSlot((short) 1);
+        var race = new java.util.concurrent.atomic.AtomicBoolean(true);
+        var listener = carry.bar().registerChangeEvent(change -> {
+            if (race.compareAndSet(true,false)) carry.bar().setItemStackForSlot((short) 1, other, false);
+        });
+        try {
+            check(auto.tick(carry, carry.hand(), null, 0)==0 && !race.get() && belt.get().equals(other)
+                && Pack.read(carry.hand().get()).total(torch)==11, "Restore the source after a listener fills the reserved slot");
+        } finally { listener.unregister(); }
+        carry.bar().removeItemStackFromSlot((short) 1);
+        check(auto.tick(carry, carry.hand(), null, 0)==9 && belt.get().equals(torch.withQuantity(9))
+            && Pack.read(carry.hand().get()).total(torch)==2, "One paid retry at the saved destination");
+        for (int slot : new int[]{Refill.HAND,Refill.POCKETS}) {
+            pack = Pack.read(carry.hand().get());
+            rule = Fitting.REFILL.active(pack.sockets());
+            check(rule.aim(0, slot) && pack.configure((short)0,rule), "Additional refill mode");
+            carry.bar().setItemStackForSlot((short) 0, pack.write(shell), false);
+            check(auto.tick(carry,carry.hand(),null,0) == (slot==Refill.HAND ? 0 : 2), "Never replace the pack in hand");
+        }
+        check(Cargo.count(carry.pockets(), torch)==2 && Pack.read(carry.hand().get()).total(torch)==0,
+            "Partial automatic refill into pockets conserves stock");
     }
 }

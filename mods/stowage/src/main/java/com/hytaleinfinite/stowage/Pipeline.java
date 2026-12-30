@@ -16,11 +16,15 @@ final class Pipeline {
         .append(new KeyedCodec<>("Speed", Codec.INTEGER), (p,v) -> p.speed = v, p -> p.speed).add()
         .append(new KeyedCodec<>("Batch", Codec.INTEGER), (p,v) -> p.batch = v, p -> p.batch).add()
         .append(new KeyedCodec<>("Gates", SimpleItemContainer.CODEC), (p,v) -> p.gates = v, p -> p.gates).add()
+        .append(new KeyedCodec<>("HandFlow", Codec.INTEGER), (p,v) -> p.hand = v, p -> p.hand == 0 ? null : p.hand).add()
+        .append(new KeyedCodec<>("WorldFlow", Codec.INTEGER), (p,v) -> p.area = v, p -> p.area == 0 ? null : p.area).add()
+        .append(new KeyedCodec<>("WorldRadius", Codec.INTEGER), (p,v) -> p.radius = v, p -> p.radius == 4 ? null : p.radius).add()
         .build();
 
     private static final int[] PERIODS = {100, 30, 10};
     private static final int[] ITEMS = {1, 4, 16, 64}, FLUID = {250, 500, 1000, 4000};
     private int faces, speed = 1, batch;
+    int hand, area, radius = 4;
     private SimpleItemContainer gates = new SimpleItemContainer((short) 6);
 
     static boolean role(Fitting kind) { return kind == Fitting.HOPPER || kind == Fitting.PUMP; }
@@ -36,6 +40,8 @@ final class Pipeline {
         if (!role(kind) || speed < 0 || speed >= PERIODS.length || batch < 0 || batch >= ITEMS.length
                 || (faces & ~0xfff) != 0 || gates == null || gates.getCapacity() != 6) return false;
         boolean advanced = kind.advanced(module);
+        if (hand < 0 || hand > 2 || area < 0 || area > 2 || radius < 1 || radius > 4
+                || kind != Fitting.PUMP && (hand != 0 || area != 0 || radius != 4)) return false;
         if (!advanced && (speed == 2 || batch > 1 || !gates.isEmpty())) return false;
         for (var face : Direction.ALL) {
             if (flow(face) > 2 || !advanced && kind == Fitting.HOPPER && face.dy == 0 && flow(face) != 0) return false;
@@ -87,7 +93,7 @@ final class Pipeline {
 
     boolean fluid(FittingRule rule, Direction side, String id) {
         if (!PackUnit.fluid(id)) return false;
-        var gate = sample(side);
+        var gate = side == null ? null : sample(side);
         if (!ItemStack.isEmpty(gate) && !liquid(gate, id)) return false;
         if (rule.mode == FittingRule.Mode.DEFAULT) return true;
         return rule.deny != Containers.stacks(rule.samples).stream().anyMatch(s -> liquid(s, id));

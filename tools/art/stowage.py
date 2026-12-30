@@ -323,7 +323,7 @@ BLOCKS = {"Store_Controller": controller, "Finishing_Bench": partial(lacquer.ben
 for i, tier in enumerate(TIERS):
     kit = tier + "_Kit"
     if i:
-        ITEMS[kit] = (f"Upgrade a lower pack or store to {tier}. Hold two kits for a joined chest. Secondary converts a small chest.",
+        ITEMS[kit] = (f"Upgrade to {tier}. Primary selects a carried box or pack. Secondary previews a placed store or small chest. Pairs need two kits.",
                       [("Ingredient_Bar_" + tier, 4), (HIDE_ID, 2)])
     cost = [("Stowage_" + kit, 1)] if i else []
     for suffix, builder, bill, hint in [
@@ -456,7 +456,7 @@ def generate():
                 data["BlockType"]["BlockEntity"]["Components"] = dict(StowageCistern=dict(Kind=key))
                 if name.endswith("_Cistern"):
                     data["BlockType"].update(BlockSoundSetId="Metal", BlockParticleSetId="Metal", ParticleColor="#175174")
-            if name.endswith("_Barrel"):
+            if name.endswith("_Barrel") or "Drawer" in name or "_Limited_Barrel_" in name:
                 data["BlockType"]["VariantRotation"] = "All"
             if name.endswith("_Trunk"):
                 data["Tags"]["Infinite"].append("PortableStorage")
@@ -513,6 +513,8 @@ def generate():
     services(RES, RENDERS)
     from stowage_processing import generate as processing
     processing(RES, RENDERS)
+    from stowage_refit import interactions
+    interactions(RES)
 
 
 if __name__ == "__main__":

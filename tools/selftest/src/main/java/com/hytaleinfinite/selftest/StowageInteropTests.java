@@ -5,6 +5,8 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
@@ -168,6 +170,44 @@ final class StowageInteropTests {
     private ItemPort barrel() { return ItemLookup.find(world,X,Y,Z+1,NORTH); }
     private boolean accepted(ItemStack stack) { return barrel().insert(stack,true)==stack.getQuantity(); }
 
+    /** An output-only coupling cannot undo an overdraw with an ordinary input. */
+    private void meteredPack(FluidPort tank) {
+        var output = FluidStore.gated(tank, () -> true, false, true);
+        class Receiver implements FluidPort {
+            int limit, received;
+            boolean fail;
+            @Override public String fluid() { return received == 0 ? "" : WATER; }
+            @Override public int capacity() { return 20; }
+            @Override public int amount() { return received; }
+            @Override public int extract(String id, int n, boolean preview) { return 0; }
+            @Override public int insert(String id, int n, boolean preview) {
+                if (!WATER.equals(id)) return 0;
+                if (preview) return n;
+                test(tank.extract(id,1,true)==0 && tank.insert(id,1,true)==0, "No re-entry during pack settlement");
+                if (fail) throw new IllegalStateException("Receiver closed");
+                int moved = Math.min(n,limit);
+                received += moved;
+                return moved;
+            }
+        }
+        var receiver = new Receiver();
+        test(!output.canInsert() && FluidLookup.move(output,receiver,7)==0 && tank.amount()==250,
+            "Late refusal leaves the full amount in an output-only pack");
+        receiver.fail = true;
+        try {
+            FluidLookup.move(output,receiver,7);
+            throw new AssertionError("Expected receiver failure");
+        } catch (IllegalStateException expected) {
+            test("Receiver closed".equals(expected.getMessage()) && tank.amount()==250, "Exception releases the reservation");
+        }
+        receiver.fail = false;
+        receiver.limit = 2;
+        test(FluidLookup.move(output,receiver,7)==2 && receiver.amount()==2 && tank.amount()==248,
+            "Only the two accepted mB leave the placed reservoir");
+        test(tank.insert(WATER,receiver.received,false)==2 && tank.amount()==250, "Return the measured test water");
+        receiver.received = 0;
+    }
+
     private void transport() {
         var source = ItemLookup.find(world,X,Y,Z,EAST);
         var offer = source.extract(11,i->true,true);
@@ -185,6 +225,7 @@ final class StowageInteropTests {
         var tank = FluidLookup.find(world,X,Y,Z,EAST);
         test(packTank!=null && FluidLookup.move(tank,packTank,500)==500 && FluidLookup.move(packTank,tank,250)==250
             && tank.amount()==1000 && packTank.amount()==250,"Metered water both ways");
+        meteredPack(packTank);
         var brine = FluidLookup.find(world,X+4,Y,Z,EAST);
         test(brine.insert(FLUID,725,false)==725 && brine.insert(WATER,75,false)==0
             && FluidLookup.move(brine,packTank,100)==0,"Partner liquid remains distinct");

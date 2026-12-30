@@ -1,6 +1,8 @@
 # Processing in Stowage
 
-Make a batch from the cargo of a chest, barrel, limited barrel, Travel Trunk or pack. Each fitting remembers one recipe and its material choices. A paired chest uses the selected half. A placed pack uses its own contents. Controllers, shared channels, drawer hardware, the Armoury and nested packs cannot run these jobs.
+Make a batch from the cargo of a chest, barrel, limited barrel, Travel Trunk or pack. Each fitting remembers one recipe and its material choices. A paired chest uses the selected half. A placed pack uses its own contents. Controllers, shared channels, drawer hardware and the Armoury cannot run these jobs.
+
+Start a pack order before nesting it. A running job can continue inside an unprotected child when the server allows [nested fittings](SERVER.md). It pays for materials and credits products inside that child. Protect its slot in the parent to suspend work without spending fuel. Take the child out to edit the job.
 
 ## Build and install
 
@@ -32,7 +34,9 @@ For example, start with two oak trunks in a pack. Put another four trunks and th
 
 Several recipes can make the same bar. With Circuitry and Kinetic installed, searching for `bar silver` also finds recipes for dust and crushed silver. Click a silver ore sample or type `ore silver` to select the four-second ore recipe. Check the left grid and time before confirming.
 
-Right-click a valid fuel sample to change the default charcoal. The host must contain the selected fuel. **Make once** starts one quoted batch after confirmation. For timed work, stay in the same world within eight blocks of the station, or keep the pack active. A carried job uses the owner’s active outer pack, with the held pack taking priority over a worn pack and other carried packs. Closing the page is fine.
+Right-click a valid fuel sample to change the default charcoal. The host must contain the selected fuel. **Make once** starts one quoted batch after confirmation. For timed work, stay in the same world within eight blocks of the station or keep the pack with you. Closing the page is fine.
+
+The .4 preview runs carried jobs in the active outer pack only. In the local revision each eligible carried pack can work. A nested pack also needs an active nesting fitting, an unprotected slot and `NestedFittings` enabled on the server. Each job pays from its own inventory. Protecting an inner smoker suspends it. In the two-boot test it resumed after release and spent two fish and one stick for two meals.
 
 **Repeat** on the three automatic fittings asks for confirmation. It can wait for the selected materials, fuel or an output space. A placed station can repeat without the player present. **Stop** cancels the unfinished batch and keeps its recipe. Pause in **Fittings** to suspend the order with its time intact. During a job, the saved fitting must be in its original host. If you move it to another host, stop and start again.
 

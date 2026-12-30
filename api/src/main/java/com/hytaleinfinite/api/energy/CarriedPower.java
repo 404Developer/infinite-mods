@@ -6,6 +6,7 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -22,6 +23,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +37,10 @@ public final class CarriedPower {
         /** Called once per loaded tick. Only local connections and the passed signal are available. */
         boolean advance(float seconds, boolean powered);
         default List<ItemStack> contents() { return List.of(); }
+
+        /** Empty the old buffers after a detached copy has been verified.
+         * A device without this capability must remain completely unchanged. */
+        default boolean releaseForTransfer() { return false; }
     }
 
     private record Definition<T extends Component<ChunkStore>>(ComponentType<ChunkStore, T> type, Codec<T> codec) {
@@ -115,6 +121,46 @@ public final class CarriedPower {
         return component instanceof Device || component instanceof EnergyCable;
     }
 
+    /** Bare cables or one self-contained machine with an optional port panel.
+     * Do not detach a controller while leaving parts of its assembly behind. */
+    public static boolean singleBlock(BlockType raw) {
+        var base = Blocks.withoutState(raw);
+        if (base == null) return false;
+        var def = TYPES.get(base.getId());
+        var holder = base.getBlockEntity();
+        if (def == null || holder == null || holder.getComponent(def.type) == null) return false;
+        int count = holder.getComponent(BlockSides.getComponentType()) == null ? 1 : 2;
+        return holder.getArchetype().count() == count;
+    }
+
+    public boolean matchesSingle(BlockType raw) {
+        var block = Blocks.withoutState(raw);
+        return singleBlock(block) && matches(block.getId())
+            && (sides != null) == (Blocks.template(block, BlockSides.getComponentType()) != null);
+    }
+
+    public List<ItemStack> contents() {
+        var device = device();
+        return device == null ? List.of() : device.contents();
+    }
+
+    /** A retained energy port or slot view must not be able to withdraw from
+     * a detached device. Recheck the whole snapshot before touching anything. */
+    public boolean lift(World world, long pos) {
+        if (!world.isInThread() || !StorageTransfer.moving(world, pos)) return false;
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        if (!matchesSingle(Blocks.type(world, x, y, z))) return false;
+        var live = capture(world, pos, id);
+        if (live == null || !CODEC.encode(live, new ExtraInfo()).equals(CODEC.encode(this, new ExtraInfo()))) return false;
+        var installed = BlockEntities.get(TYPES.get(id).type, world, x, y, z);
+        if (installed instanceof Device d) return d.releaseForTransfer();
+        if (installed instanceof EnergyCable cable) {
+            cable.hold(0);
+            return true;
+        }
+        return false;
+    }
+
     public CarriedPower copy() {
         var copy = new CarriedPower();
         copy.id = id;
@@ -126,8 +172,10 @@ public final class CarriedPower {
 
     public boolean restore(World world, long pos) {
         var base = Blocks.withoutState(Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)));
-        return base != null && matches(base.getId()) && TYPES.get(id).restore(world, pos, component)
-            && (sides == null || CarriedComponent.restore(world, pos, BlockSides.getComponentType(), sides, RotationTuple.NONE, null));
+        if (base == null || !matches(base.getId()) || !TYPES.get(id).restore(world, pos, component)) return false;
+        boolean installed = sides == null || CarriedComponent.restore(world, pos, BlockSides.getComponentType(), sides, RotationTuple.NONE, null);
+        EnergyNetworks.of(world).restored(pos);
+        return installed;
     }
 
     boolean sameCable(CarriedPower other) { return id.equals(other.id) && other.cable() != null; }

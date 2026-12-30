@@ -27,6 +27,15 @@ Search for an item to find its controls, ingredients, uses and assembly plan.
 
 ## In development
 
+**Save warning for Stowage preview .4** — Breaking a fitted store after a stack-limit
+change or removal of an item provider can destroy stock or flood the world with drops.
+Use disposable worlds only. If definitions changed, stop the server, preserve a complete
+backup and restore the matching definitions before handling storage. See the
+[safety and parity review](docs/stowage/parity.md).
+
+Development jars require Infinite API **0.10.0**. Keep the six published 0.9.0 jars together.
+The two older .4 preview sets contain different builds labelled 0.9.0. Never mix them.
+
 [Stowage](mods/stowage/README.md) adds paired chests, barrels, Travel Trunks, divided drawers,
 cisterns and six tiers of packs. Wear your pack on the road, put it down for a pipe to fill
 and use a Return Tag at home to preview what goes into storage and what stays with you.
@@ -910,7 +919,12 @@ Run `python tools/art/stowage.py` for Stowage's models, textures, icons, screen 
 
 ## Make your mod work with Infinite
 
-For the 0.9.0 API, add `"Infinite:API": ">=0.9.0"` to your manifest's dependencies.
+For this branch and both Stowage previews in development, compile against Infinite API
+0.10.0 and declare `"Infinite:API": ">=0.10.0"` in your manifest's dependencies.
+Use the 0.9.0 contract only for the published 0.0.10 pack. Run
+`./gradlew checkApiLinkage` to verify the finished development JARs. The
+[preview checks](docs/stowage/development.md#checking-the-two-unpublished-builds)
+also compare both installers with their corresponding server archives.
 
 - **Rotation:** give your block the `InfiniteKinetic` component in its JSON. A shaft, a gear, a
   generator or a machine that consumes rotation are all a few fields.

@@ -65,7 +65,7 @@ final class ServiceHost {
                     || !carry.player().getUuid().equals(wall.actor)) return null;
             return new ServiceHost(carry, wall, null, wall.pos, null, null);
         }
-        if (held == null || held.parent() != null || Containers.isPortableSlot(held.container(), held.index())
+        if (held == null || !held.operational() || Containers.isPortableSlot(held.root().container(), held.root().index())
                 || Channels.bound(held.get())) return null;
         var bag = Pack.read(held.get());
         if (bag == null) return null;
@@ -74,14 +74,14 @@ final class ServiceHost {
     }
 
     /** Loaded, local stock only. Repeat work needs machine access in addition to its owner's permission. */
-    static ServiceHost station(World world, long pos, PlacedPack placed, WorkOrder order, Carry carry) {
+    static ServiceHost station(World world, long pos, PlacedPack placed, WorkOrder order, Carry carry, Slot slot) {
         ServiceHost host;
         if (placed == null) {
             var wall = Wall.open(world, pos, null, order.owner, order.repeat);
             if (wall == null || !wall.root.supportsGear() || wall.root.controller()) return null;
             host = new ServiceHost(world, order.owner, carry, wall, null, pos, null, null, order.repeat);
         } else {
-            var slot = placed.slot();
+            if (slot == null || slot.root() != placed.slot() || !slot.operational()) return null;
             var bag = Channels.bound(slot.get()) ? null : Pack.read(slot.get());
             if (bag == null) return null;
             host = new ServiceHost(world, order.owner, carry, null, placed, pos, slot, bag, order.repeat);
@@ -102,6 +102,7 @@ final class ServiceHost {
     }
 
     boolean carried() { return wall == null && placed == null; }
+    Object placement() { return wall == null ? placed : wall.root; }
     int smithTier() { return bag == null ? 0 : Math.clamp(PackCanvas.SHELLS.get(shell.getItemId()).grade() - 1, 1, 3); }
     Object version() { return bag == null ? revision : shell; }
 
@@ -132,8 +133,8 @@ final class ServiceHost {
         if (automated && !permitsRepeat()) return false;
         if (wall != null) return wall.live() && wall.clearLid() && revision == wall.root.revision() && authorised();
         if (held.get() != shell) return false;
-        if (placed == null) return held.equals(carry.pack()) && authorised();
-        return held == placed.slot() && placed.live(world, pos, null, actor) && authorised();
+        if (placed == null) return carry.owns(held) && authorised();
+        return held.root() == placed.slot() && held.operational() && placed.live(world, pos, null, actor) && authorised();
     }
 
     int units(short i) { return store == null ? bag.units(i) : store.units(i); }
@@ -180,7 +181,7 @@ final class ServiceHost {
             var written = bag.write(shell);
             if (written == null || !live() || !held.replace(shell, written)) return false;
             if (placed != null) BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
-            if (carry != null) Processing.refresh(carry, held, shell);
+            if (carry != null) carry.changed(held, shell, written);
             return true;
         }
         store.touch();

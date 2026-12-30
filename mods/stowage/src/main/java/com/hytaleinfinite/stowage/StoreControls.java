@@ -1,13 +1,8 @@
 package com.hytaleinfinite.stowage;
 
-import com.hypixel.hytale.server.core.Message;
-import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hytaleinfinite.api.interaction.BlockHit;
-import com.hytaleinfinite.api.world.BlockPos;
-import com.hytaleinfinite.api.world.Blocks;
 import org.joml.Vector3i;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -38,6 +33,8 @@ final class StoreControls {
     boolean hotbar;
     private boolean refreshQuery;
     private List<Integer> matches;
+    // A pair shares cargo pages. Gear, labels and slot editing target the selected physical tray.
+    private Wall.Member partner;
     private boolean other;
     Wall focus;
     int part;
@@ -76,30 +73,38 @@ final class StoreControls {
         var store = focus.root;
         if (matches != null) return "Search   /   " + matches.size() + (matches.size() == 1 ? " slot" : " slots");
         if (store.drawer()) return "Front " + (part + 1) + (!reveal && store.links().hidden(4) ? "" : store.locked(part) ? "   /   locked" : "   /   open");
-        if (store.partner() != null) return other ? "Other half" : "This half";
+        if (store.partner() != null) return (partner == null ? "" : "Pair    /    ") + (other ? "Other half" : "This half");
         return store.spec().family() == StoreKind.Family.TRUNK ? "Trunk" : reveal ? store.spec().title() : store.displayTitle();
     }
 
     private static boolean general(Cabinet store) { return !store.drawer() && !store.controller(); }
 
-    int size(String language) {
+    int size(String language, boolean showPair) {
         var store = focus.root;
+        partner = null;
+        if (showPair && !arranging && store.partner() != null && shown.members().size() == 2 && shown.unavailable() == 0) {
+            for (var m : shown.members()) if (m.store() != store && m.store().id().equals(store.partner())) partner = m;
+        }
         matches = null;
-        if (store.bulk()) return 1;
-        if (!general(store) || !open || query.isBlank()) return store.spec().stacks();
+        if (store.bulk() || store.drawer() && store.linked(store.start(part)) != null) return 1;
+        int visible = store.spec().stacks() + (partner == null ? 0 : partner.store().slots());
+        if (!general(store) || !open || query.isBlank()) return visible;
         matches = new ArrayList<>();
         var find = new TraySearch(query);
-        for (short i = 0; i < store.slots(); i++) {
-            if (find.matches(preview(i), language)) matches.add((int) i);
+        for (int i = 0; i < visible; i++) {
+            if (find.matches(preview(i), language)) matches.add(i);
         }
         return matches.size();
     }
 
     List<ItemStack> display(int page) {
         var rows = grid(page);
-        var space = focus.root.space();
-        if (space != null) for (int i = 0; i < rows.size(); i++)
-            rows.set(i, space.display(rows.get(i), slot(page * 27 + i)));
+        for (int i = 0; i < rows.size(); i++) {
+            int slot = slot(page * 27 + i);
+            if (slot < 0) continue;
+            var space = owner(slot).space();
+            if (space != null) rows.set(i, space.display(rows.get(i), local(slot)));
+        }
         return rows;
     }
 
@@ -113,7 +118,7 @@ final class StoreControls {
             }
             return stacks;
         }
-        if (matches != null || store.plan() != null || store.compressed()) {
+        if (partner != null || matches != null || store.plan() != null || store.compressed()) {
             var stacks = new ArrayList<ItemStack>(27);
             for (int i = 27 * page; i < 27 * (page + 1); i++) {
                 int slot = slot(i);
@@ -128,8 +133,13 @@ final class StoreControls {
         return stacks;
     }
 
-    private ItemStack preview(int i) {
-        var store = focus.root;
+    private boolean far(int i) { return partner != null && i >= focus.root.slots(); }
+    private Cabinet owner(int i) { return far(i) ? partner.store() : focus.root; }
+    private int local(int i) { return far(i) ? i - focus.root.slots() : i; }
+
+    private ItemStack preview(int position) {
+        var store = owner(position);
+        int i = local(position);
         var band = store.linked(i);
         if (band != null) return band.display(i);
         var real = store.items().getItemStack((short) i);
@@ -139,7 +149,7 @@ final class StoreControls {
     }
 
     int slot(int i) {
-        if (i < 0 || i >= focus.root.spec().stacks()) return -1;
+        if (i < 0 || i >= focus.root.spec().stacks() + (partner == null ? 0 : partner.store().slots())) return -1;
         return matches == null ? focus.root.start(part) + i : i < matches.size() ? matches.get(i) : -1;
     }
 
@@ -150,12 +160,14 @@ final class StoreControls {
     }
 
     void marks(BlockScreen.View view, int page) {
-        var plan = focus.root.plan();
         for (int i = 0; i < 27; i++) {
-            int s = slot(27 * page + i);
+            int position = slot(27 * page + i);
+            int s = local(position);
+            var store = owner(position);
+            var plan = store.plan();
             boolean ok = plan != null && s >= 0;
-            var group = focus.root.linked(s);
-            view.visible("#Guard" + i, group != null || ok && plan.reserved(s));
+            var group = s < 0 ? null : store.linked(s);
+            view.visible("#Guard" + i, group != null && group.anchor(s) || ok && plan.reserved(s));
             view.visible("#Pinned" + i, ok && plan.fixed(s));
             view.visible("#Memo" + i, group != null && s == group.first() || ok && plan.sample(s) != null);
             view.visible("#Chosen" + i, arranging && s >= 0 && selected == s);
@@ -170,7 +182,7 @@ final class StoreControls {
         view.visible("#Rules", store.plannable());
         view.visible("#RackBox", store.spec().rack());
         if (store.spec().rack()) {
-            rack.show(view, store.fittings(), store.spec().sockets(), carry.hand().get());
+            rack.show(view, store.fittings(), store.spec().sockets(), carry.hand().get(), false);
         }
         view.text("#SlotName", selectedSlot ? "Slot " + (selected + 1) + (ItemStack.isEmpty(store.items().getItemStack((short) selected))
             ? "    /    empty" : "    /    stocked") : "Select a tray slot above your inventory");
@@ -264,45 +276,11 @@ final class StoreControls {
         else if (field.equals("Draft")) draft = bounded(value, 28);
     }
 
-    /** Only a deliberate crouching Use of the wood face can bypass the ordinary menu.
-     * Tools, shared seats and compacting recipes keep their usual explicit controls. */
     static boolean quick(World world, Vector3i at, Cabinet store, PlayerRef player) {
-        if (!store.drawer() || store.channel() || store.spec().compact() || store.spec().echo()) return false;
-        var carry = Carry.of(world, player);
-        if (carry == null || carry.at().distanceSquared(at.x + .5, at.y + .5, at.z + .5) > 36
-                || carry.active() < 0 || carry.active() >= carry.bar().getCapacity() || !ServiceState.adventure(carry)) return false;
-        var ref = player.getReference();
-        var motion = ref.getStore().getComponent(ref, MovementStatesComponent.getComponentType());
-        if (motion == null || motion.getMovementStates() == null || !motion.getMovementStates().crouching) return false;
-        var held = carry.hand().get();
-        boolean take = ItemStack.isEmpty(held);
-        if (!take && !Cargo.automatic(held)) return false;
-        var hit = BlockHit.of(world, ref.getStore(), ref, at);
-        var target = Fronts.target(hit, Blocks.rotation(world, at.x, at.y, at.z), store.spec().compartments());
-        if (target == null) return false;
-        var eye = BlockHit.eye(ref.getStore(), ref);
-        if (eye == null || !eye.isFinite()) return false;
-        double dx = at.x + .5 + hit.x() - eye.x, dy = at.y + .5 + hit.y() - eye.y, dz = at.z + .5 + hit.z() - eye.z;
-        int steps = (int) Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) * 8);
-        if (steps <= 0 || steps > 48) return false;
-        for (int i = 0; i < steps; i++) {
-            int x = (int) Math.floor(eye.x + dx * i / steps), y = (int) Math.floor(eye.y + dy * i / steps);
-            int z = (int) Math.floor(eye.z + dz * i / steps);
-            if (!Blocks.isClear(Blocks.type(world, x, y, z))) return false;
-        }
-        var wall = Wall.open(world, BlockPos.pack(at.x, at.y, at.z), null, player.getUuid());
-        if (wall == null || wall.root != store) return false;
-        var control = new StoreControls(wall, target.part());
-        control.refresh();
-        // The shortcut never spends surplus on the disposal fitting. It can only fill actual space.
-        int moved = take ? control.takeStack(carry, target.pull())
-            : control.deposit(carry.hand(), target.pull() ? 1 : held.getQuantity());
-        player.sendMessage(Message.raw("Front " + (target.part() + 1) + "   /   " +
-            (moved == 0 ? "Nothing moved." : (take ? "Took " : "Stored ") + moved)));
-        return true;
+        return DrawerHands.interact(world, at, store, player, false);
     }
 
-    private int takeStack(Carry carry, boolean single) {
+    int takeStack(Carry carry, boolean single) {
         var store = focus.root;
         var sample = store.sample(part);
         if (!Cargo.resolved(sample)) return 0;
@@ -328,6 +306,7 @@ final class StoreControls {
         return Containers.move(slot.container(), slot.index(), new ItemPort() {
             @Override public int insert(ItemStack stack, boolean simulate) {
                 if (!current()) return 0;
+                if (partner != null) return joinedDeposit(stack,simulate,receipt);
                 int n = focus.root.spec().compact() ? focus.root.put(stack, simulate)
                     : receipt == null ? focus.root.put(part, stack, simulate)
                     : focus.root.intake(part, stack, true, simulate, receipt);
@@ -339,13 +318,47 @@ final class StoreControls {
         }, limit);
     }
 
+    private int joinedDeposit(ItemStack stack, boolean simulate, Disposal.Receipt receipt) {
+        var primary = focus.root;
+        var secondary = partner.store();
+        if (!Cargo.allowed(stack)) return 0;
+        java.util.function.IntSupplier fill = () -> {
+            int left = stack.getQuantity();
+            for (int rank = 0; rank <= 2; rank++) for (var half : List.of(primary,secondary)) {
+                if (half == secondary && !partner.inlet() || half.priority(0,stack) != rank) continue;
+                int n = half.put(0,stack.withQuantity(left),simulate,receipt != null);
+                if (!simulate && n > 0) {
+                    if (half == primary) Workshop.dirty(focus);
+                    else partner.changed(focus.world);
+                }
+                left -= n;
+                if (left == 0) return stack.getQuantity();
+            }
+            return stack.getQuantity() - left;
+        };
+        // Only the selected half can authorise manual loss. Try both inventories before discarding excess.
+        return receipt == null || primary.priority(0,stack) < 0 || !primary.acceptsIntake(stack) ? fill.getAsInt()
+            : Disposal.admit(primary.rule(Fitting.DISPOSAL),stack,true,fill,simulate ? null : receipt);
+    }
+
+    private boolean joinedSort(Carry carry) {
+        if (!current() || !Linking.allowed(carry,focus.pos) || !Linking.allowed(carry,partner.pos())) return false;
+        var work=shown.copies();
+        int first=shown.members().getFirst().store()==focus.root ? 0 : 1;
+        if (!Cabinet.sortPair(work.get(first),work.get(1-first),TraySearch.order(order,carry.player().getLanguage()))) return false;
+        return Linking.allowed(carry,focus.pos) && Linking.allowed(carry,partner.pos()) && current()
+            && focus.apply(shown.members(),work,() -> true);
+    }
+
     int withdraw(int offset, int limit, Carry carry) {
-        var store = focus.root;
-        if (offset >= store.spec().stacks() || !current()) return 0;
-        if (matches != null && offset >= matches.size()) return 0;
-        int index = matches == null ? store.start(part) + offset : matches.get(offset);
-        int n = store.withdraw(index, limit, carry.receiver(hotbar));
-        if (n > 0) Workshop.dirty(focus);
+        if (!current()) return 0;
+        int index = slot(offset);
+        if (index < 0 || far(index) && !partner.outlet()) return 0;
+        int n = owner(index).withdraw(local(index), limit, carry.receiver(hotbar));
+        if (n > 0) {
+            if (far(index)) partner.changed(focus.world);
+            else Workshop.dirty(focus);
+        }
         return n;
     }
 
@@ -384,6 +397,10 @@ final class StoreControls {
                 var stack = pockets.getItemStack(i);
                 if (stack != shown.get(i) || !Cargo.automatic(stack)) continue;
                 int rank = store.spec().compact() ? store.priority(stack) : store.priority(part, stack);
+                if (partner != null && partner.inlet()) {
+                    int alternative = partner.store().priority(0, stack);
+                    if (rank < 0 || alternative >= 0 && alternative < rank) rank = alternative;
+                }
                 if (rank < 0 || like && rank > 1) continue;
                 count += deposit(new ReturnTrip.Slot(pockets, i), stack.getQuantity());
                 refresh();
@@ -422,7 +439,7 @@ final class StoreControls {
     }
 
     String click(String button, Carry carry) {
-        if (!button.equals("UtilityPulse")) rack.cancelDiscard();
+        if (!button.equals("UtilityPulse") && !button.equals("UtilityRun")) rack.cancelDiscard();
         var store = focus.root;
         if (button.equals("Controls") || button.equals("Return")) {
             open = button.equals("Controls");
@@ -491,6 +508,7 @@ final class StoreControls {
         } else if (button.equals("Display") && store.drawer()) store.toggleDisplay(part);
         else if (button.equals("Readout") && store.drawer()) store.cycleReadout(part);
         else if (button.equals("Sort")) {
+            if (partner != null) return joinedSort(carry) ? "Sorted both halves." : "Check access, filters and capacity in both trays.";
             if (!store.sort(TraySearch.order(order, carry.player().getLanguage()))) return "Unable to sort this tray safely.";
         } else if (button.equals("Matches")) return move(carry, true, true);
         else return "";

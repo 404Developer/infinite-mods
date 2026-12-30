@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.StockTransfer;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -308,7 +309,7 @@ public final class BeltRouting {
         int sent = destination == null ? 0 : destination.insert(taken, false);
         if (sent < taken.getQuantity()) {
             ItemStack rest = taken.withQuantity(taken.getQuantity() - sent);
-            int returned = destination == null ? 0 : source.insert(rest, false);
+            int returned = destination == null ? 0 : StockTransfer.insert(source, rest, false);
             if (returned < rest.getQuantity()) {
                 DroppedItems.drop(world, x + .5, y + .25, z + .5, rest.withQuantity(rest.getQuantity() - returned));
             }

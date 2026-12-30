@@ -67,6 +67,9 @@ final class TrailTrip {
             case 20,32,44,60 -> a.click("Belt",2,false);
             case 24 -> a.click("Belt",4,false);
             case 28 -> a.click("RigSockets",2,false);
+            // Keep automatic replenishment paused while the chest previews
+            // the exact original nine bars and seven incoming copper.
+            case 30 -> a.click("RigPause");
             case 40 -> a.click("RigSockets",3,false);
             case 52 -> a.click("RigSockets",4,false);
             case 64 -> a.dismiss();
@@ -91,15 +94,19 @@ final class TrailTrip {
                 a.dismiss();
             }
             case 96 -> t.open();
-            case 100,104 -> a.click("Refill");
-            case 110 -> {
+            case 99 -> a.click("Rig");
+            case 102 -> a.click("RigSockets",2,false);
+            case 105 -> a.click("RigPause");
+            case 108 -> a.click("RigExit");
+            case 111,113 -> a.click("Refill");
+            case 116 -> {
                 supplies(2,2);
                 test(new ItemStack(COPPER,7).equals(t.get(2)) && new ItemStack(IRON).equals(t.get(1))
                     && new ItemStack(ROCK,2).equals(t.get(3)) && new ItemStack(FIBRE).equals(t.get(4)),
                     "Repeat refill tops up only a permitted belt stack to its target");
                 a.dismiss();
             }
-            case 115 -> t.clear();
+            case 119 -> t.clear();
         }
     }
     void verify() { test(stock(IRON)==ironLimit() && stock(COPPER)==1 && stock(FIBRE)==9,"Final stock against all five rules"); }

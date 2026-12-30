@@ -12,7 +12,7 @@ infiniteMod {
     optionalDependencies.put("Hytale:Objectives", "*")
     dependencies.putAll(
         mapOf(
-            "Infinite:API" to ">=0.9.0",
+            "Infinite:API" to ">=0.10.0",
             "Hytale:BlockModule" to "*",
             "Hytale:Crafting" to "*",
             "Hytale:EntityModule" to "*",

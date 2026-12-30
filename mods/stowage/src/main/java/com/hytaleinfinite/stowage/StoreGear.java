@@ -11,16 +11,22 @@ final class StoreGear {
         return kind == null || kind.rack() ? 0 : kind.sockets();
     }
 
+    private static int stacks(StoreKind kind) {
+        return kind.family() == StoreKind.Family.LIMITED ? slots(kind) : Math.min(2, slots(kind));
+    }
+
     static boolean valid(StoreKind kind, SimpleItemContainer tray) {
         if (tray == null) return true;
         if (slots(kind) == 0 || tray.getCapacity() != slots(kind)) return false;
-        if (Fitting.COMPRESSION.index(tray) >= 0 && (kind.divided() || Fitting.COMPACTOR.index(tray) >= 0)) return false;
+        if (Fitting.COMPRESSION.index(tray) >= 0 && (kind.divided() && (kind.family()!=StoreKind.Family.LIMITED
+                || kind.compartments()<2) || Fitting.COMPACTOR.index(tray) >= 0)) return false;
         var roles = EnumSet.noneOf(Fitting.class);
+        int scales = 0;
         for (var item : Containers.stacks(tray)) {
             var type = Fitting.type(item);
             if (type == null || !type.store || !FittingProviders.current(item,FittingProviders.host(kind))
-                    || type == Fitting.STACK && !StackScale.type(item).store
-                    || !roles.add(type) || FittingRule.read(item) == null) return false;
+                    || type == Fitting.STACK && (!StackScale.type(item).store || ++scales > stacks(kind))
+                    || type != Fitting.STACK && !roles.add(type) || FittingRule.read(item) == null) return false;
         }
         return true;
     }
@@ -33,11 +39,11 @@ final class StoreGear {
 
     static boolean install(SimpleItemContainer tray, ItemStack module) { return install(tray,module,null); }
 
-    private static boolean install(SimpleItemContainer tray, ItemStack module, Carry carry) {
+    static boolean install(SimpleItemContainer tray, ItemStack module, Carry carry) {
         if (!Supply.permitted(module,carry == null ? null : carry.player())) return false;
         var kind = Fitting.type(module);
         if (kind == null || !kind.store || kind == Fitting.STACK && !StackScale.type(module).store
-                || kind.index(tray) >= 0 || FittingRule.read(module) == null) return false;
+                || kind != Fitting.STACK && kind.index(tray) >= 0 || FittingRule.read(module) == null) return false;
         if (kind == Fitting.COMPRESSION && Fitting.COMPACTOR.index(tray) >= 0
                 || kind == Fitting.COMPACTOR && Fitting.COMPRESSION.index(tray) >= 0) return false;
         for (short i = 0; i < tray.getCapacity(); i++) {
@@ -58,26 +64,34 @@ final class StoreGear {
     }
 
     static boolean install(Wall wall, Carry carry, ReturnTrip.Slot from) {
-        if (!wall.live() || !wall.root.supportsGear()) return false;
+        if (!wall.live() || !wall.root.supportsGear() || !wall.clearLid()
+                || !Refit.personal(carry,from) || !Refit.current(carry)) return false;
+        long policy = FittingProviders.revision();
         var item = from.get();
         var store = wall.root;
         long before = store.revision();
         var trial = store.gear();
-        short occupied = Fitting.type(item) == Fitting.STACK ? Fitting.STACK.index(trial) : -1;
+        short occupied = Fitting.type(item) == Fitting.STACK && !StackScale.room(trial, stacks(store.spec()))
+            ? Fitting.STACK.index(trial) : -1;
         ItemStack replaced = occupied < 0 ? null : trial.getItemStack(occupied);
         if (occupied >= 0) {
             if (item.equals(replaced)) return false;
             trial.setItemStackForSlot(occupied, item, false);
         } else if (!install(trial, item, carry)) return false;
-        if (!saves(store, trial) || from.get() != item
-                || !from.container().removeItemStackFromSlot(from.index(), item, 1, true, true).succeeded()) return false;
-        if (wall.live() && store.revision() == before && Supply.permitted(item,carry.player()) && store.gear(trial)) {
+        if (!saves(store, trial) || store.revision() != before || policy != FittingProviders.revision()
+                || !Workshop.pay(from,item,1)) return false;
+        boolean committed = false;
+        try {
+            if (!wall.live() || !wall.clearLid() || !Refit.near(carry,wall.pos) || store.revision() != before
+                    || !Supply.permitted(item,carry.player()) || policy != FittingProviders.revision()
+                    || !store.gear(trial)) return false;
+            committed = true;
             Workshop.dirty(wall);
             if (replaced != null) carry.recover(replaced);
             return true;
+        } finally {
+            if (!committed) carry.recover(item);
         }
-        carry.recover(item);
-        return false;
     }
 
     static boolean remove(Wall wall, Carry carry, short index) {
@@ -86,7 +100,7 @@ final class StoreGear {
         var trial = store.gear();
         if (index < 0 || index >= trial.getCapacity()) return false;
         var item = trial.getItemStack(index);
-        if (ItemStack.isEmpty(item) || ReelDeck.occupied(item) || Supply.occupied(item)
+        if (ItemStack.isEmpty(item) || WorkOrder.busy(item) || ReelDeck.occupied(item) || Supply.occupied(item)
                 || !Supply.permitted(item,carry.player()) || carry.receiver().insert(item, true) != 1) return false;
         trial.setItemStackForSlot(index, ItemStack.EMPTY, false);
         if (!store.gear(trial)) return false;
@@ -99,7 +113,8 @@ final class StoreGear {
         if (!wall.live() || !wall.root.supportsGear()) return "This store is no longer available.";
         var store = wall.root;
         var trial = store.gear();
-        String operation = panel.operate(trial, button, store.items(), i -> store.drawer() || store.preserveSlot(i), store.space());
+        String operation = panel.operate(trial, button, store.items(), store::preserveSlot, store.space(),
+            store.drawer() ? store : null);
         if (operation != null) {
             if (panel.changed()) { store.touch(); Workshop.dirty(wall); }
             return operation;

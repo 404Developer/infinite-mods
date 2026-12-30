@@ -21,6 +21,7 @@ public final class ReturnTrip {
         final Slot owner;
         final long policy = FittingProviders.revision();
         ItemStack expected;
+        ItemStack prior;
         final Pack bag;
         Parent(Slot owner, ItemStack expected, Pack bag) {
             this.owner = owner;
@@ -31,6 +32,50 @@ public final class ReturnTrip {
 
     public record Slot(ItemContainer container, short index, Parent parent) {
         public Slot(ItemContainer container, short index) { this(container, index, null); }
+
+        Slot root() { return parent == null ? this : parent.owner; }
+        ItemStack outerBefore() { return parent == null ? null : parent.prior; }
+        boolean follows(Slot owner, ItemStack before) {
+            return parent != null && parent.owner.equals(owner) && parent.expected == before;
+        }
+        boolean operational() {
+            return parent == null || StowageSettings.current().nestedFittings()
+                && get() != null && !parent.bag.protectedSlot(index) && parent.bag.fitted(Fitting.NEST.id);
+        }
+        boolean accepts(ItemStack sample) { return parent == null || parent.bag.input(sample); }
+        boolean releases(ItemStack sample) { return parent == null || parent.bag.output(sample); }
+
+        /** Share one checked outer edit across siblings. Re-read the outer after its own work. */
+        void visit(java.util.function.Consumer<Slot> action) {
+            var shell = get();
+            if (parent != null || !StowageSettings.current().nestedFittings()
+                    || !Pack.hasModule(shell, kind -> kind == Fitting.NEST)) {
+                action.accept(this);
+                return;
+            }
+            var bag = Pack.read(shell);
+            var rule = bag == null ? null : Fitting.NEST.active(bag.sockets());
+            if (rule == null) {
+                action.accept(this);
+                return;
+            }
+            if (!rule.childFirst) {
+                action.accept(this);
+                if (shell != get()) {
+                    shell = get();
+                    var changed = Pack.read(shell);
+                    if (changed == null || !changed.id().equals(bag.id()) || !changed.fitted(Fitting.NEST.id)) return;
+                    bag = changed;
+                }
+            }
+            var state = new Parent(this, shell, bag);
+            for (short i = 0; i < bag.items().getCapacity(); i++) {
+                if (get() != state.expected || state.policy != FittingProviders.revision()) return;
+                if (bag.protectedSlot(i) || !Pack.isPack(bag.items().getItemStack(i))) continue;
+                action.accept(new Slot(bag.items(), i, state));
+            }
+            if (rule.childFirst && get() == state.expected && state.policy == FittingProviders.revision()) action.accept(this);
+        }
 
         Slot child(ItemStack expected, short slot) {
             if (parent != null || get() != expected) return null;
@@ -52,7 +97,8 @@ public final class ReturnTrip {
             parent.bag.items().setItemStackForSlot(index, next, false);
             var changed = parent.bag.write(parent.expected);
             if (changed != null && parent.owner.replace(parent.expected, changed)) {
-                parent.expected = parent.owner.get();
+                parent.prior = parent.expected;
+                parent.expected = changed;
                 return true;
             }
             parent.bag.items().setItemStackForSlot(index, expected, false);

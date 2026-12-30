@@ -1,6 +1,8 @@
 package com.hytaleinfinite.stowage;
 
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -25,6 +27,7 @@ public final class CisternPage extends BlockScreen {
     private final Cistern tank;
     private final long pos;
     private final RackControls rack;
+    private final TankControls fittings = new TankControls();
     private int index, selected;
     private Direction face = Direction.WEST;
     private Cistern.Body shown;
@@ -53,6 +56,34 @@ public final class CisternPage extends BlockScreen {
         return page.isThere() ? page : null;
     }
 
+    /** Ordinary Use of a measured container is a single transfer. Crouching always gives the controls. */
+    public static CisternPage use(PlayerRef player, Ref<ChunkStore> ref) {
+        var page = open(player,ref);
+        if (page == null || page.tank.spec().drawer()) return page;
+        var carry = Carry.of(page.world,player);
+        if (carry == null || !ServiceState.adventure(carry) || carry.active() < 0
+                || carry.active() >= carry.bar().getCapacity()) return page;
+        var actor = player.getReference();
+        var motion = actor.getStore().getComponent(actor,MovementStatesComponent.getComponentType());
+        if (motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching) return page;
+        var item = carry.hand().get();
+        if (ItemStack.isEmpty(item) || Containers.hasAttachedInventory(item) || !page.isThere()) return page;
+        page.capture(carry);
+        boolean pour;
+        try {
+            var vessel = TankExchange.unpack(item);
+            pour = vessel != null ? vessel.contents().amount() > 0 : LiquidMeasure.drain(item) != null;
+            if (!pour && vessel == null && !LiquidMeasure.empty(item)) return page;
+        } catch (RuntimeException unavailable) {
+            return page;
+        }
+        if (!page.current() || carry.hand().get() != item) return page;
+        page.message = "Tank changed. Check your hand.";
+        page.transfer(carry,pour);
+        player.sendMessage(Message.raw(page.message));
+        return null;
+    }
+
     @Override protected boolean isThere() {
         var carry = Carry.of(world, playerRef);
         if (carry == null || carry.at().distanceSquared(x + .5, y + .5, z + .5) > 36
@@ -67,7 +98,8 @@ public final class CisternPage extends BlockScreen {
         return !"PausePorts".equals(name);
     }
     @Override protected List<String> buttons() {
-        return tank.spec().drawer() ? java.util.stream.Stream.concat(BUTTONS.stream(), RackControls.ACTIONS.stream()).toList() : BUTTONS;
+        return java.util.stream.Stream.concat(BUTTONS.stream(),
+            (tank.spec().drawer() ? RackControls.ACTIONS : TankControls.ACTIONS).stream()).toList();
     }
 
     @Override protected List<String> textFields() { return List.of("Name"); }
@@ -76,15 +108,19 @@ public final class CisternPage extends BlockScreen {
         if ("Name".equals(field)) draft = value.replaceAll("[\\p{Cntrl}\\p{Cf}]", "").strip();
     }
 
-    @Override protected void show(View view) {
-        if (!isThere()) return;
-        var carry = Carry.of(world, playerRef);
+    private void capture(Carry carry) {
         shown = tank.body(index);
         amount = shown.amount();
         liquid = shown.fluid();
         sample = tank.sample(index);
         locked = tank.locked(index);
         held = carry.hand().get();
+    }
+
+    @Override protected void show(View view) {
+        if (!isThere()) return;
+        var carry = Carry.of(world, playerRef);
+        capture(carry);
         var spec = tank.spec();
         boolean reveal = NetworkTool.reveals(held);
         var labels = reveal ? StoreLinks.EMPTY : tank.links();
@@ -119,8 +155,9 @@ public final class CisternPage extends BlockScreen {
         }
         view.visible("#Lock", spec.drawer());
         view.visible("#RackBox", spec.drawer());
-        if (spec.drawer()) rack.show(view, tank.fittings(), 4, held);
-        for (int i = 0; i < 3; i++) view.visible("#Tip" + i, !spec.drawer());
+        view.visible("#TankBox", !spec.drawer());
+        if (spec.drawer()) rack.show(view, tank.fittings(), 4, held, true);
+        else fittings.show(view, carry, shown, held);
         view.text("#LockText", labels.hidden(4) ? "Toggle lock" : locked ? "Unlock type" : "Lock type");
         view.text("#Notice", !message.isEmpty() ? message : shown.paused() ? "Ports paused. Hand transfers and packing are still available."
             : "Pour or fill by hand. Pause ports before packing a moving supply.");
@@ -133,7 +170,17 @@ public final class CisternPage extends BlockScreen {
 
     @Override protected void click(String button) {
         if (!stillViewing() || !buttons().contains(button)) return;
+        if (!button.equals("UtilityRun")) rack.cancelDiscard();
         if (!"PackColumn".equals(button)) offer = null;
+        if (TankControls.ACTIONS.contains(button)) {
+            if (current()) message = fittings.edit(Carry.of(world,playerRef), button);
+            else {
+                fittings.cancel();
+                message = "The bank changed. Check the current levels.";
+            }
+            return;
+        }
+        fittings.cancel();
         if (button.equals("PausePorts") || button.equals("ResumePorts")) {
             boolean pause = button.equals("PausePorts");
             var carry = Carry.of(world, playerRef);
@@ -195,8 +242,11 @@ public final class CisternPage extends BlockScreen {
             else message = "Fill this drawer before locking it.";
             return;
         }
+        if (button.equals("Pour") || button.equals("Fill")) transfer(carry, button.equals("Pour"));
+    }
+
+    private void transfer(Carry carry, boolean pour) {
         var hand = carry.hand();
-        boolean pour = button.equals("Pour");
         if (ItemStack.isEmpty(held) || hand.get() != held) {
             message = "Check the container in your hand.";
             return;
@@ -244,7 +294,7 @@ public final class CisternPage extends BlockScreen {
         }
         LiquidMeasure measure;
         if (pour) {
-            measure = TankExchange.drain(stack, body.capacity() - body.amount());
+            measure = TankExchange.drain(stack, Math.max(0, body.capacity() - body.amount()));
         } else {
             if (container == null) measure = LiquidMeasure.fill(stack, body.fluid());
             else {
@@ -266,12 +316,13 @@ public final class CisternPage extends BlockScreen {
                     || after.amount() > 0 && !after.fluid().equals(measure.liquid())) return null;
         }
         int fit = pour ? body.insert(measure.liquid(), measure.amount(), true)
+            : body instanceof Cistern.Body tank ? tank.drain(measure.liquid(), measure.amount(), true)
             : body.extract(measure.liquid(), measure.amount(), true);
         return fit == measure.amount() ? measure : null;
     }
 
-    private static boolean commit(FluidPort body, LiquidMeasure move, boolean pour) {
-        int n = pour ? body.insert(move.liquid(), move.amount(), false) : body.extract(move.liquid(), move.amount(), false);
+    private static boolean commit(Cistern.Body body, LiquidMeasure move, boolean pour) {
+        int n = pour ? body.insert(move.liquid(), move.amount(), false) : body.drain(move.liquid(), move.amount(), false);
         return n == move.amount();
     }
 }
