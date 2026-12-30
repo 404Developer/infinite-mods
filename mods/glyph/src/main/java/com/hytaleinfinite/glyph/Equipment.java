@@ -50,7 +50,7 @@ final class Equipment {
 
     static boolean accepts(ItemStack item,boolean handheld) {
         if (ItemStack.isEmpty(item) || !item.isValid() || item.isBroken()) return false;
-        if (Containers.holdsItems(item)) return !handheld && id(item).equals(FieldCase.ID);
+        if (Containers.holdsItems(item)) return !handheld && id(item).equals(FieldCase.ID) && FieldCase.mountable(item);
         String name=id(item);
         return portable(name) || !handheld && (name.equals("Bench_WorkBench") || Peripherals.rover(name)!=null || RoverTools.accepts(item));
     }

@@ -2,7 +2,6 @@ package com.hytaleinfinite.glyph;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
-import com.hypixel.hytale.server.core.inventory.container.ItemStackItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
@@ -32,7 +31,7 @@ final class FieldCase implements ItemPort {
             if (ItemStack.isEmpty(item) || !ID.equals(item.getItemId())) throw new IllegalArgumentException("Case removed");
             mount=new SimpleItemContainer((short)1);
             mount.setItemStackForSlot((short)0,item,false);
-            tray=ItemStackItemContainer.ensureConfiguredContainer(mount,(short)0,item.getItem().getItemStackContainerConfig());
+            tray=OpenFieldCase.tray(mount,(short)0);
             if (tray==null) throw new IllegalArgumentException("Cannot open Field Case");
         }
         return tray;
@@ -45,13 +44,21 @@ final class FieldCase implements ItemPort {
         else owner.drive.right=item;
     }
 
+    /** A legacy bag can be emptied by hand. Do not turn a nested inventory into a peripheral. */
+    static boolean mountable(ItemStack item) {
+        var parent=new SimpleItemContainer((short)1);
+        parent.setItemStackForSlot((short)0,item,false);
+        try {
+            var contents=OpenFieldCase.tray(parent,(short)0);
+            return contents!=null && Containers.stacks(contents).stream().allMatch(FieldCase::accepts);
+        } catch (RuntimeException invalid) {
+            return false;
+        }
+    }
+
     static boolean accepts(ItemStack stack) {
         if (ItemStack.isEmpty(stack) || Containers.holdsItems(stack)) return false;
-        if (stack.getItemId().endsWith("Rover")) {
-            var drive=stack.getFromMetadataOrNull(Drive.KEY);
-            if (drive!=null && (Containers.holdsItems(drive.left) || Containers.holdsItems(drive.right))) return false;
-        }
-        return true;
+        return !stack.getItemId().startsWith("Glyph_") || !stack.getItemId().endsWith("Rover");
     }
 
     @Override public int insert(ItemStack stack,boolean simulate) {

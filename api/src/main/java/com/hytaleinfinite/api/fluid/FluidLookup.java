@@ -41,8 +41,9 @@ public final class FluidLookup {
         }
         for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> type : COMPONENTS) {
             if (BlockEntities.get(type, world, bx, by, bz) instanceof FluidPorts ports) {
-                FluidPort port = ports.fluidPort(face(ports, world, bx, by, bz, side));
-                return port == null ? null : new Saved(port, world, bx, by, bz, type, ports);
+                var local = face(ports, world, bx, by, bz, side);
+                FluidPort port = ports.fluidPort(local);
+                return port == null ? null : new Saved(port, world, bx, by, bz, type, ports, side, local);
             }
         }
         return null;
@@ -56,11 +57,12 @@ public final class FluidLookup {
         if (!Assemblies.isReady(world, bx, by, bz)) return List.of();
         for (var type : COMPONENTS) {
             if (BlockEntities.get(type, world, bx, by, bz) instanceof FluidPorts ports) {
-                var raw = ports.fluidPorts(face(ports, world, bx, by, bz, side));
+                var local = face(ports, world, bx, by, bz, side);
+                var raw = ports.fluidPorts(local);
                 if (raw.isEmpty()) return List.of();
-                if (raw.size() == 1) return List.of(new Saved(raw.getFirst(), world, bx, by, bz, type, ports));
+                if (raw.size() == 1) return List.of(new Saved(raw.getFirst(), world, bx, by, bz, type, ports, side, local));
                 var result = new ArrayList<FluidPort>(raw.size());
-                for (var port : raw) result.add(new Saved(port, world, bx, by, bz, type, ports));
+                for (var port : raw) result.add(new Saved(port, world, bx, by, bz, type, ports, side, local));
                 return result;
             }
         }
@@ -94,11 +96,14 @@ public final class FluidLookup {
         return ((FluidPort) identity(port)).storageKey(adjacentBase);
     }
 
-    /** A remembered coupling must close when its reservoir moves, even if an identical block takes its place. */
+    /** A saved coupling is valid only while the same component serves the same local face.
+     * Turning a block in place can preserve its component and change the exposed reservoir. */
     private record Saved(FluidPort port, World world, int x, int y, int z,
-                         ComponentType<ChunkStore, ? extends Component<ChunkStore>> type, FluidPorts owner) implements FluidPort {
+                         ComponentType<ChunkStore, ? extends Component<ChunkStore>> type, FluidPorts owner,
+                         @Nullable Direction side, @Nullable Direction localSide) implements FluidPort {
         private boolean available() {
-            return BlockEntities.get(type, world, x, y, z) == owner && Assemblies.isReady(world, x, y, z);
+            return BlockEntities.get(type, world, x, y, z) == owner && Assemblies.isReady(world, x, y, z)
+                && face(owner, world, x, y, z, side) == localSide;
         }
 
         @Override @Nonnull public String fluid() { return available() ? port.fluid() : ""; }

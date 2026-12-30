@@ -1,0 +1,22 @@
+{
+  "TranslationProperties": {
+    "Name": "trial.items.Trial_Bag.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Trial_Bag.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Trial/Bag.blockymodel",
+  "Texture": "Items/Trial/Bag.png",
+  "Tags": {
+    "Infinite": [
+      "PortableStorage"
+    ],
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Chest",
+    "BaseDamageResistance": 0
+  }
+}

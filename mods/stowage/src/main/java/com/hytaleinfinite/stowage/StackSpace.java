@@ -71,7 +71,7 @@ final class StackSpace {
                 if (!ItemStack.isEmpty(sample)) return false;
             } else if (!Cargo.same(visible,sample) || sample.getQuantity() != 1 || !Cargo.automatic(sample)
                     || visible.getQuantity() != visible.getItem().getMaxStack()) return false;
-            if (!ItemStack.isEmpty(visible) && (!visible.isValid()
+            if (!ItemStack.isEmpty(visible) && (!Cargo.resolved(visible)
                     || (long)visible.getQuantity()+extra[i] > limit(next,visible))) return false;
         }
         return true;
@@ -86,7 +86,7 @@ final class StackSpace {
         if (next == null) return true;
         for (short i=0; i<stock.getCapacity(); i++) {
             var sample = stock.getItemStack(i);
-            if (!ItemStack.isEmpty(sample) && (!sample.isValid() || sample.getQuantity() > next.limit(sample))) return false;
+            if (!ItemStack.isEmpty(sample) && (!Cargo.resolved(sample) || sample.getQuantity() > next.limit(sample))) return false;
         }
         return true;
     }

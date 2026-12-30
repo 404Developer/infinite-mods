@@ -37,6 +37,7 @@ Set up a bedroll, listen to rain on canvas or use a [portable anvil](mods/stowag
 to repair a tool before the next trip.
 See the [development build and trials](docs/stowage/development.md) for controls and limits.
 Stowage is unreleased and the published pack still contains the six jars above.
+Try the [family workshop](mods/stowage/PARTNERS.md) or the [independent provider and migration trials](mods/stowage/INTEROP.md).
 
 ## Program a Glyph Terminal
 
@@ -883,7 +884,8 @@ compiling needs no game install; the tasks that run the mods need Hytale install
 ./gradlew :stowage:checkInventory       # tests pack saves, stores, fluid handling and routing without a game install
 ./gradlew stowagePlaytest               # writes build/stowage-test/Infinite-Stowage-playtest.zip without deploying
 ./gradlew selfTest -PkineticTest=stowage        # tests API and Stowage across a server restart
-./gradlew selfTest -PkineticTest=stowageFamily  # adds partner items, a Glyph Rover and a Circuitry pipe
+./gradlew selfTest -PkineticTest=stowageFamily  # real partner machines, crops, cases, Rover and pipes
+./gradlew selfTest -PkineticTest=stowageInterop # independent provider, native furnace and chest
 ```
 
 `checkMods` and `selfTest` find Hytale in its default install folder; pass `-Phytale.home=<folder>`

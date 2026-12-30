@@ -7,25 +7,34 @@ plugins {
 version = "0.9.0"
 
 val dual = providers.gradleProperty("kineticTest").orNull == "stowageLattice"
+val migration = providers.gradleProperty("kineticTest").orNull == "stowageMigration"
 val stowage = providers.gradleProperty("kineticTest").orNull?.startsWith("stowage") == true
 
 infiniteMod {
     name = "SelfTest"
     displayName = "Infinite Self-Test"
     description = "Automated in-world tests for the Infinite mods. Not for play: it builds in the world and stops the server."
-    mainClass = if (dual) "com.hytaleinfinite.selftest.StowageLatticeTests" else if (stowage) "com.hytaleinfinite.selftest.StowageTests" else "com.hytaleinfinite.selftest.SelfTestPlugin"
-    dependencies.put("Infinite:API", "*")
-    if (stowage) dependencies.put("Infinite:Stowage", "*")
-    else dependencies.put("Infinite:Kinetic", "*")
-    if (dual) {
-        dependencies.put("Infinite:Lattice", "*")
-        dependencies.put("Infinite:Rootstock", "*")
+    mainClass = when {
+        dual -> "com.hytaleinfinite.selftest.StowageLatticeTests"
+        migration -> "com.hytaleinfinite.selftest.StowageMigration"
+        stowage -> "com.hytaleinfinite.selftest.StowageTests"
+        else -> "com.hytaleinfinite.selftest.SelfTestPlugin"
     }
+    dependencies.put("Infinite:API", "*")
+    if (migration) {
+        optionalDependencies.put("Infinite:Stowage", "*")
+        optionalDependencies.put("Infinite:Rootstock", "*")
+    } else if (stowage) dependencies.put("Infinite:Stowage", "*")
+    else dependencies.put("Infinite:Kinetic", "*")
+    if (dual) dependencies.put("Infinite:Lattice", "*")
     if (dual || providers.gradleProperty("kineticTest").orNull == "stowageFamily") {
         dependencies.put("Infinite:Kinetic", "*")
         dependencies.put("Infinite:Glyph", "*")
         dependencies.put("Infinite:Circuitry", "*")
+        dependencies.put("Infinite:Signals", "*")
+        dependencies.put("Infinite:Rootstock", "*")
     }
+    if (providers.gradleProperty("kineticTest").orNull == "stowageInterop") dependencies.put("Trial:Interop", "*")
     for (partner in listOf("Glyph", "Rootstock", "Kinetic", "Circuitry", "Signals")) {
         if (providers.gradleProperty("kineticTest").orNull?.removeSuffix("Restricted") == "stowage$partner") dependencies.put("Infinite:$partner", "*")
     }

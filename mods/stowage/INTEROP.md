@@ -1,0 +1,116 @@
+# Stowage and other mods
+
+[Stowage workshop](README.md) · [Compatibility trials](../../docs/stowage/compatibility.md) · [Infinite API](../../docs/standard.md)
+
+## Connect an inventory
+
+Use the public Infinite API for ordinary transfers. Only an add-on that supplies
+Stowage fittings, compaction or finishing designs needs a Stowage dependency.
+Register the provider during setup and undo the registration at shutdown. The
+[small test plugin](../../tools/interop/src/main/java/example/interop/Interop.java)
+has a compile-time dependency on the API alone. Its [rotating bench](../../tools/interop/src/main/java/example/interop/Bench.java)
+stores items, liquid and energy even with Stowage absent.
+
+* Resolve the **world face** touching the pipe. A closed face can return no
+  port. Use the lookup on the world thread and recheck before a transfer. A
+  component that rotates in place can keep its data while changing its sockets.
+  Saved liquid connections check both the component and the local face.
+* Preview first. Respect the accepted count and recover any remainder at the
+  source. Reject the same physical stock through two paths. Use
+  `ItemPort.stockSources()` for catalogues and `storageKey` for identity.
+  Preserve metadata, durability and the source item's own stack limit.
+* Use `FluidLookup.findAll` for several reservoirs. Compare identities even
+  when one side used `find`. Use `FluidLookup.move` for a measured exchange.
+  An energy receiver can request payment through `EnergyLookup.payment`.
+* Use `MachinePermissions` for the player or automated caller. A cached port
+  does not grant access. A dynamic stock stamp needs another read before use.
+  Keep the catalogue read-only. See the [Glyph example](GLYPH.md).
+* Mark a portable inventory with the `Infinite` tag value `PortableStorage`
+  and check `Containers.holdsItems` on every insertion path. A foreign
+  container also needs its own nesting guard. An arbitrary private inventory
+  hidden in another mod's data has no universal detection mechanism.
+
+## Offer a fitting, a conversion or a finish
+
+Compile this part against Stowage. Use your own namespace and supply the item
+assets, recipes and translations. Load this class only when Stowage is present.
+For each registration keep the returned handle and call `close()` on shutdown.
+If setup fails, close the handles you already obtained.
+
+```java
+var filter = FittingProviders.register(new FittingProviders.Definition(
+    "Trial:Input", "Trial_Filter", FittingProviders.Role.INPUT, true,
+    Set.of(FittingProviders.Host.PACK, FittingProviders.Host.BARREL)));
+
+var bundle = Compaction.register(new Compaction.Recipe(
+    "Trial:Bundle", List.of("Trial_Pearl", "Trial_Bundle"), List.of(4)));
+
+var finish = FinishPresets.register("Trial:Quayside", "Quayside",
+    new Finish(Finish.Shade.Red, Finish.Shade.Blue),
+    "Trial_Pearl", Set.of("Stowage_Field_Cistern"));
+```
+
+* **Fittings.** The item must have a stack limit of one and cannot itself be
+  portable storage. Choose `INPUT`, `OUTPUT`, `PICKUP` or `MAGNET`, the
+  advanced flag, and permitted hosts from `PACK`, `CHEST`, `BARREL`,
+  `TRUNK` and `LIMITED`. Normal socket and conflict rules still apply.
+  The saved definition includes its ID, item, role, grade and hosts. Reusing
+  the ID for another definition cannot change a fitted filter. Restore the
+  original provider to regain access. Avoid changing a live definition until
+  the affected fittings have been removed in game.
+* **Compaction.** Register two or three distinct forms, smallest first, with
+  one whole-number ratio from 2 to 64 per step. Overlapping chains are refused.
+  The test deposits three bundles of four and one loose pearl. Removing the
+  recipe or registering a price of five leaves 13 base units accessible. After
+  taking three loose pearls and restoring the original ratio, ten remain.
+  They can supply two whole bundles with two loose pearls left over.
+* **Finishes.** Specify exact block IDs, a valid ingredient and a supported
+  design. The offer is available while the ingredient and provider exist.
+  A quote belongs to one registration. Review the cost again after a reload.
+  A finished block keeps its built-in visual state if the offer is removed.
+
+## Reproduce the tests
+
+Use JDK 25 and matching Hytale 0.8.3 server files and assets. On Windows use
+`gradlew.bat`. Run from the repository root. On a non-standard installation
+also supply `-Phytale.home` with the directory containing `Server` and
+`Assets.zip`.
+
+```sh
+./gradlew :stowage:check selfTest -PkineticTest=stowageInterop
+./gradlew selfTest -PkineticTest=stowageMigration "-PstowageBaseline=/path/to/pack-0.0.10-jars"
+```
+
+The first suite boots API, Stowage, the independent plugin and the test driver
+twice. It uses a native chest and furnace, two metadata variants of a 17-stack
+item, 725 mB of a named liquid, an equipment item, claims, a recipe reader and
+the registrations above. It changes a sealed bench while earlier handles
+still exist. It also changes a provider's definition while a filter is fitted.
+The fixture is only for tests. Its assets and driver stay out of the playtest ZIP.
+
+The second suite needs the six original Infinite 0.9.0 jars from **pack 0.0.10**.
+It checks their [SHA-256 digests](../../tools/selftest/pack-0.0.10.sha256)
+before seeding a disposable world. Supply the jars in a separate directory.
+The test creates its own saves under `build/selftest-server`. It never needs
+access to a player's save. Read `stowageMigration.worlds.txt` and the
+`stowageMigration*.log` files in that directory.
+
+1. Seed native chests on the six released jars. Copy the world and upgrade
+   the copy. Save each stamped sample in a pack and a barrel, then reopen.
+2. Make one fresh copy per optional partner. Remove that partner, check
+   access to its unresolved items and the availability of dependent recipes,
+   then restore the partner on that same copy. Inspect the quantities and
+   metadata again. The optional combined build also exercises Lattice.
+3. Reopen another copy of the original backup with the original jars.
+   Compare the untouched seed and upgrade snapshot against the saved digests.
+
+## Recovery
+
+Stop the server and back up the **whole save**, including player data,
+worlds, mod data and configuration, with the exact jars used to make it.
+Test changes on a copy. Missing item definitions can make a store or pack
+unavailable. Do not replace the item with a fallback, discard the storage
+block or overwrite the only good save. Restore the same provider and
+definition on a copy and check stock before continuing. To roll back an
+upgrade, restore the complete matching backup and its original jars.
+Opening an upgraded save on old jars is outside the tested recovery path.

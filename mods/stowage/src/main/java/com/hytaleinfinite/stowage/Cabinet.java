@@ -113,6 +113,10 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
     private BulkBalance bulk;
     private DrawerFittings rack = DrawerFittings.empty();
     private boolean invalidPlan;
+    // A chunk can be decoded before an optional provider registers. Only permanent structural
+    // errors belong in invalidPlan. Recheck the whole socket layout on every registry change.
+    private long fittingRevision = -1;
+    private boolean validGear;
     boolean busy;
     long labelRevision = -1;
     Direction labelFace;
@@ -131,7 +135,8 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
             if (spec().compact() && bulk == null) bulk = new BulkBalance();
         }
         invalidPlan = spec() == null || links == null || !links.valid(hub())
-            || !StoreGear.valid(spec(), gear) || !StackSpace.valid(space, items, gear) || slots() != spec().capacity() || plan != null && !plan.valid(this)
+            || items != null && Containers.stacks(items).stream().anyMatch(item -> !Cargo.resolved(item))
+            || !StackSpace.valid(space, items, gear) || slots() != spec().capacity() || plan != null && !plan.valid(this)
             || !Compression.valid(this, groups, gear, scale())
             || rack == null || !rack.valid(spec().rack() ? spec().sockets() : 0)
             || !rack.supports(spec().compartments(), false, spec().compact())
@@ -267,6 +272,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
         if (!StackSpace.fits(space, items, next) || !Compression.valid(this, groups, tray, next)) return false;
         space = StackSpace.adjust(space, next, slots());
         gear = tray == null || tray.isEmpty() ? null : StoreGear.copy(tray, spec().sockets());
+        fittingRevision = -1;
         touch();
         return true;
     }
@@ -288,7 +294,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
         } else {
             for (short i = 0; i < slots(); i++) {
                 var stack = items.getItemStack(i);
-                if (!ItemStack.isEmpty(stack) && stack.isValid()) totals.merge(stack.withQuantity(1), (long) units(i), Long::sum);
+                if (Cargo.resolved(stack)) totals.merge(stack.withQuantity(1), (long) units(i), Long::sum);
             }
         }
         if (groups != null) for (var band : groups) {
@@ -408,10 +414,21 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
         return result;
     }
 
+    private boolean fittingsAvailable(StoreKind type) {
+        if (gear == null) return true;
+        long revision = FittingProviders.revision();
+        if (fittingRevision != revision) {
+            validGear = StoreGear.valid(type,gear);
+            fittingRevision = revision;
+        }
+        return validGear;
+    }
+
     boolean available() {
         if (busy || invalidPlan || id == null || version != 1 || Finish.parse(finish) == null) return false;
         var type = spec();
-        if (type == null || Finish.parse(finish).regional() && type.family() != StoreKind.Family.BARREL
+        if (type == null || !fittingsAvailable(type)
+                || Finish.parse(finish).regional() && type.family() != StoreKind.Family.BARREL
                 || slots() != type.capacity() || controller() != (items == null)
                 || side < 0 || side >= Direction.values().length || name == null || name.length() > 28
                 || partner != null && (type.family() != StoreKind.Family.CHEST || partner.equals(id))
@@ -420,7 +437,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
                 || style != 0 && type.family() != StoreKind.Family.BARREL) return false;
         for (int i = 0; i < locks.length; i++) {
             if (locks[i] != null && (!drawer() || i >= type.compartments() || locks[i].getQuantity() != 1
-                    || !Cargo.allowed(locks[i]))) return false;
+                    || !Cargo.retained(locks[i]))) return false;
         }
         return true;
     }
@@ -434,7 +451,8 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
             var sample = sample(part);
             for (short i = (short) start(part); i < end(part); i++) {
                 var item = items.getItemStack(i);
-                if (!ItemStack.isEmpty(item) && (!accepts(item) || drawer() && !Cargo.same(item, sample))) return false;
+                if (!ItemStack.isEmpty(item) && ((!accepts(item) && (spec().armoury() || !Cargo.legacyLiquid(item)))
+                        || drawer() && !Cargo.same(item, sample))) return false;
             }
         }
         return true;
@@ -768,7 +786,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
             var band = linked(i);
             if (band != null && band.first() != i) continue;
             var stack = visible(i);
-            if (ItemStack.isEmpty(stack) || !stack.isValid()) continue;
+            if (!Cargo.resolved(stack)) continue;
             boolean accept = allowsOutput(stack) && filter.test(stack);
             if (before != revision || !available()) return null;
             if (!accept) continue;
@@ -805,7 +823,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
             }
         }
         var stack = visible(slot);
-        if (ItemStack.isEmpty(stack) || !stack.isValid()) return 0;
+        if (!Cargo.resolved(stack)) return 0;
         busy = true;
         try {
             int n;
@@ -897,10 +915,11 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
         ticket = trial.ticket;
         shared = trial.shared;
         gear = trial.gear == null ? null : trial.gear();
+        fittingRevision = -1;
         space = invalidPlan || trial.space == null ? trial.space : trial.space.copy();
         groups = invalidPlan ? trial.groups : Compression.copy(trial.groups);
         bulk = trial.bulk == null ? null : trial.bulk.copy();
-        plan = invalidPlan || trial.plan == null ? null : trial.plan.copy(trial.slots());
+        plan = invalidPlan || trial.plan == null ? trial.plan : trial.plan.copy(trial.slots());
         shut = trial.shut;
         signalEdit();
     }

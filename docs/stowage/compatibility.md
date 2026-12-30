@@ -43,6 +43,8 @@ A [Compression group](../../mods/stowage/README.md#link-slots-with-compression) 
 
 ## Pack and third-party trials
 
+**Reproduce the evidence.** [Family workshop](../../mods/stowage/PARTNERS.md) covers the five pack companions. [Add-on trials](../../mods/stowage/INTEROP.md) use a separately compiled plugin plus native inventories. [Migration](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageMigration.java) exercises fully separate save copies. Treat those results as evidence for the named providers only.
+
 **29 December 2026 · Hytale 0.8.3.** In the [workshop](development.md#verification-and-handover), all five companion mods supplied items that survived a restart. A Glyph Rover removed one copper and a Circuitry Item Pipe returned it. Overlapping Kinetic Stock Links counted seven copper in a drawer and four in a chest once. An order for twelve moved nothing. An order for eleven emptied both stores. The trial also checked denied access, a full drawer signal and nesting exclusions. A [Rootstock experience trial](../../mods/stowage/SERVICES.md#verification-on-hytale-083) accounted for all 1,200 points across two vessels, a player's account and a repair. These observations cover part of the wider trials below.
 
 | ID | Build or partner | Required result |

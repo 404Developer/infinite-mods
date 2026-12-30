@@ -11,7 +11,6 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.server.core.entity.nameplate.Nameplate;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.inventory.container.ItemStackItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -46,9 +45,9 @@ final class VehicleCargo implements Component<EntityStore>,ItemPort {
     }
 
     private ItemPort slots() {
-        var item=item();
-        if (ItemStack.isEmpty(item) || !FieldCase.ID.equals(item.getItemId())) throw new IllegalArgumentException("Case removed");
-        return ContainerPort.of(ItemStackItemContainer.ensureConfiguredContainer(holder,(short)0,item.getItem().getItemStackContainerConfig()));
+        var tray=OpenFieldCase.tray(holder,(short)0);
+        if (tray==null) throw new IllegalArgumentException("Case removed");
+        return ContainerPort.of(tray);
     }
 
     @Override public int insert(ItemStack stack,boolean simulate) {
@@ -93,6 +92,7 @@ final class VehicleCargo implements Component<EntityStore>,ItemPort {
         var name=Nameplate.getComponentType();
         if (fitting) {
             if (cargo!=null) return result(false,"Field Case already fitted");
+            if (!FieldCase.mountable(held)) return result(false,"Check the Field Case and remove nested storage first");
             if (held.getQuantity()!=1 || !bag.removeItemStackFromSlot(slot,held,1).succeeded())
                 return result(false,"Case moved");
             cargo=new VehicleCargo();

@@ -85,13 +85,16 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
         long pos = pack(x, y, z);
         if (!live(world, pos, side, null)) return null;
         if (Channels.bound(slot.get())) return ChannelPackPort.open(this, world, pos, side);
+        if (Pack.read(slot.get()) == null) return null;
         return new ItemPort() {
             private boolean current(ItemStack before) {
                 return live(world, pos, side, null) && before == slot.get();
             }
             @Override public Object storageKey(long adjacentBase) { return PlacedPack.this; }
             @Override public long storageBase(long adjacentBase) { return pos; }
-            @Override public boolean canInsert() { return live(world, pos, side, null); }
+            @Override public boolean canInsert() {
+                return live(world, pos, side, null) && Pack.read(slot.get()) != null;
+            }
             @Override public boolean canExtract() { return canInsert(); }
 
             @Override public boolean bulkStock() { return true; }

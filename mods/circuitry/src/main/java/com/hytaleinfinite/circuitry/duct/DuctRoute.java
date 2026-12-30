@@ -187,11 +187,11 @@ final class DuctRoute {
     }
 
     private static Offer items(World w, DuctDrive d, End from, End to, @Nullable Offer wanted) {
-        var src = from.items(w);
-        if (src != null) src = src.outputsOnly();
+        var input = from.items(w);
+        var src = input == null ? null : input.outputsOnly();
         var dst = to.items(w);
         if (dst == null || !dst.canInsert()
-                || src != null && src.storageBase(from.base) == dst.storageBase(to.base)) return null;
+                || input != null && input.storageKey(from.base).equals(dst.storageKey(to.base))) return null;
         int limit = wanted == null ? STACK : wanted.amount;
         int minimum = Math.max(1, dst.minimumInsert());
         if (limit < minimum) return null;
@@ -201,10 +201,11 @@ final class DuctRoute {
             // A trip only previews the cargo. At arrival, recheck a complete lot against
             // the live receiver and skip smaller stacks of the same item on both passes.
             stock = src.extract(limit, s -> s.getQuantity() >= minimum && (wanted == null || s.isStackableWith(wanted.item))
-                && dst.insert(s.withQuantity(Math.min(s.getQuantity(), limit)), true) >= minimum, true);
+                && dst.previewInsertFrom(input, s.withQuantity(Math.min(s.getQuantity(), limit))) >= minimum, true);
         }
         if (ItemStack.isEmpty(stock)) return null;
-        int n = dst.insert(stock.withQuantity(Math.min(stock.getQuantity(), limit)), true);
+        var batch = stock.withQuantity(Math.min(stock.getQuantity(), limit));
+        int n = d.spare == null ? dst.previewInsertFrom(input, batch) : dst.insert(batch, true);
         if (n < minimum) return null;
         if (wanted == null) return new Offer(stock.withQuantity(1), "", n);
         if (d.spare == null) d.spare = src.extract(n,

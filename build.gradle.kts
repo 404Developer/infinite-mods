@@ -21,8 +21,8 @@ val hytaleHome = providers.gradleProperty("hytale.home")
 val deployDir = providers.gradleProperty("infinite.deployDir")
     .orElse("$appData/HytaleInfinite/instances/hytale-infinite/UserData/Mods")
 
-// What players get: every mod but the test-only self-test.
-val releaseProjects = subprojects.filter { it.name != "selftest" }
+// Keep both server test plugins out of all deployment and playtest paths.
+val releaseProjects = subprojects.filter { it.name != "selftest" && it.name != "interop" }
 
 val modJars = provider {
     releaseProjects.map { it.tasks.named<Jar>("jar").get().archiveFile.get().asFile }
@@ -360,6 +360,67 @@ tasks.register<Exec>("checkMods") {
     }
 }
 
+// Every phase starts in a fresh directory. The only input from the 0.0.10 installation is
+// its six verified jars. In particular, no player save or live instance is ever opened.
+fun exerciseStowageMigration(seed: File, release: File, checksums: File, files: List<File>,
+                              run: (String, File) -> Unit) {
+    fun digest(file: File) = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(file.readBytes()))
+    val originals = checksums.readLines().filter { it.isNotBlank() }.associate { row ->
+        val (hash, name) = row.split("  ")
+        require(name.matches(Regex("Infinite-(API|Kinetic|Circuitry|Signals|Rootstock|Glyph)-0[.]9[.]0[.]jar")))
+        val file = release.resolve(name)
+        require(file.isFile && digest(file) == hash) { "Need the 0.0.10 jar $name in $release" }
+        name to file
+    }
+    require(originals.size == 6)
+    val driver = seed.resolve("mods").listFiles().orEmpty().single { it.name.startsWith("Infinite-SelfTest-") }
+    val workspace = seed.parentFile
+    val prepared = java.nio.file.Files.createTempDirectory(workspace.toPath(), "migration-jars-").toFile()
+    val current = files.map { it.copyTo(prepared.resolve(it.name)) }
+    val report = workspace.resolve("stowageMigration.worlds.txt")
+    report.writeText("")
+    fun record(phase: String, target: File) {
+        report.appendText("$phase  ${target.name}\n")
+        target.resolve("disposable-migration-world").writeText(phase)
+        run("stowageMigration$phase", target)
+    }
+    fun snapshot(source: File): List<File> = source.walkTopDown().onEnter {
+        require(!java.nio.file.Files.isSymbolicLink(it.toPath())) { "Unexpected link in $source" }
+        it.parentFile != source || it.name !in setOf("logs", "telemetry")
+    }.filter {
+        require(!java.nio.file.Files.isSymbolicLink(it.toPath())) { "Unexpected link in $source" }
+        it.isFile && it.name != "disposable-migration-world" && it.extension != "jar"
+    }.toList()
+
+    fun hashes(source: File) = snapshot(source).associate { it.relativeTo(source).path to digest(it) }
+    fun clone(source: File, phase: String, jars: Collection<File>): File {
+        val target = java.nio.file.Files.createTempDirectory(workspace.toPath(), "migration-$phase-").toFile()
+        for (file in snapshot(source)) file.copyTo(target.resolve(file.relativeTo(source)))
+        for (file in jars + driver) file.copyTo(target.resolve("mods/" + file.name))
+        record(phase, target)
+        return target
+    }
+
+    originals.values.forEach { it.copyTo(seed.resolve("mods/" + it.name)) }
+    record("Seed", seed)
+    val backup = hashes(seed)
+    check(backup.isNotEmpty())
+    val upgraded = clone(seed, "Upgrade", current)
+    val reference = hashes(upgraded)
+    clone(upgraded, "Full", current)
+    val partners = mapOf("Kinetic" to "Kinetic", "Circuitry" to "Circuitry", "Rootstock" to "Rootstock",
+        "Glyph" to "Glyph", "Signals" to "Signals", "Interop" to "Trial", "Lattice" to "Lattice")
+    for ((component, owner) in partners) {
+        val without = current.filterNot { it.name.startsWith("Infinite-$component-") }
+        if (component == "Lattice" && without.size == current.size) continue
+        require(without.size + 1 == current.size) { "Missing or duplicate $component" }
+        val reduced = clone(upgraded, "Remove$owner", without)
+        clone(reduced, "Restore$owner", current)
+    }
+    clone(seed, "Rollback", originals.values)
+    check(backup == hashes(seed) && reference == hashes(upgraded)) { "The original worlds changed" }
+}
+
 tasks.register("selfTest") {
     group = "infinite"
     description = "Starts a headless Hytale server with a world, builds test machines with the self-test mod, and fails on any failed check."
@@ -370,13 +431,18 @@ tasks.register("selfTest") {
         val partners = listOf("Glyph", "Rootstock", "Kinetic", "Circuitry", "Signals", "GlyphRestricted")
             .map { "stowage$it" }
         val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsRails", "signalsReload", "signalsRandom", "signalsCost", "rootstock", "glyph", "lattice", "latticeSurvival", "latticeScale", "stowage", "stowageFamily", "stowageLattice")
-        require(suite in suites || suite in partners) { "Unknown self-test selection: $suite" }
+        require(suite in suites || suite in partners || suite == "stowageInterop" || suite == "stowageMigration") { "Unknown self-test selection: $suite" }
         // A busy build host may need more wall time for the same number of game ticks.
         val timeoutMinutes = providers.gradleProperty("selfTestTimeoutMinutes").orNull?.toLong()
             ?: if (suite == "full") 30L else 10L
         require(timeoutMinutes > 0) { "selfTestTimeoutMinutes must be positive" }
         // Each scenario has its own world, log and loopback port beside a running full suite.
-        val testPort = if (suite in partners) 55410 + partners.indexOf(suite) else 55299 + suites.indexOf(suite)
+        val testPort = when (suite) {
+            in partners -> 55410 + partners.indexOf(suite)
+            "stowageInterop" -> 55420
+            "stowageMigration" -> 55421
+            else -> 55299 + suites.indexOf(suite)
+        }
         val root = layout.buildDirectory.dir("selftest-server").get().asFile.apply { mkdirs() }
         val work = java.nio.file.Files.createTempDirectory(root.toPath(), "world-").toFile()
         val config = work.resolve("universe/worlds/default/config.json")
@@ -505,6 +571,8 @@ tasks.register("selfTest") {
         val subset = when (suite) {
             "direct" -> listOf(":api", ":kinetic")
             "stowage" -> listOf(":api", ":stowage")
+            "stowageInterop" -> listOf(":api", ":stowage", ":interop")
+            "stowageMigration" -> emptyList()
             in partners -> listOf(":api", ":stowage", ":" + suite.removePrefix("stowage").removeSuffix("Restricted").lowercase())
             else -> null
         }
@@ -514,18 +582,21 @@ tasks.register("selfTest") {
         (tested + project(":selftest").tasks.named<Jar>("jar").get().archiveFile.get().asFile)
             .forEach { it.copyTo(mods.resolve(it.name), overwrite = true) }
         // Retain the actual server inputs beside its log, including suites with a smaller mod set.
-        val jarManifest = root.resolve("$suite.jars.sha256")
+        val migration = suite == "stowageMigration"
         val digest = java.security.MessageDigest.getInstance("SHA-256")
-        fun installedJars() = mods.listFiles().orEmpty().filter { it.isFile && it.extension == "jar" }
+        fun installedJars(directory: File) = directory.resolve("mods").listFiles().orEmpty().filter { it.isFile && it.extension == "jar" }
             .sortedBy { it.name }.joinToString("") { jar ->
                 java.util.HexFormat.of().formatHex(digest.digest(jar.readBytes())) + "  " + jar.name + "\n"
             }
-        jarManifest.writeText(installedJars())
-        fun runServer(scenario: String) {
+        if (!migration) root.resolve("$suite.jars.sha256").writeText(installedJars(work))
+        fun runServer(scenario: String, directory: File = work) {
+            val jarManifest = root.resolve((if (migration) scenario else suite) + ".jars.sha256")
+            if (migration) jarManifest.writeText(installedJars(directory))
             val log = root.resolve(if (scenario == "full") "selftest.log" else "$scenario.log")
             val process = ProcessBuilder(
                 File(System.getProperty("java.home"), "bin/java").path,
                 "-Dinfinite.test=$scenario",
+                "-Dinfinite.migration.lattice=${migration && project.findProject(":lattice") != null}",
                 *if (suite == "stowageGlyphRestricted") arrayOf("-Dinfinite.glyph.disabledGenericMethods=inventory#list") else emptyArray(),
                 // Compare every partial wiring solve with a complete one, unless the solving is being timed.
                 "-Dinfinite.signals.audit=${scenario != "signalsCost"}",
@@ -534,7 +605,7 @@ tasks.register("selfTest") {
                 "--disable-sentry",
                 // Loopback only: nothing outside this computer can reach the test server.
                 "--bind", "127.0.0.1:$testPort",
-            ).directory(work).redirectErrorStream(true).redirectOutput(log).start()
+            ).directory(directory).redirectErrorStream(true).redirectOutput(log).start()
             process.outputStream.close()
             if (!process.waitFor(timeoutMinutes, java.util.concurrent.TimeUnit.MINUTES)) {
                 process.destroyForcibly()
@@ -546,12 +617,17 @@ tasks.register("selfTest") {
             val done = lines.lastOrNull { "DONE:" in it }
                 ?: throw GradleException("The self-test never finished; log: $log")
             if ("checks failed" in done) {
-                throw GradleException("Self-test failed; log: $log, world: $work")
+                throw GradleException("Self-test failed; log: $log, world: $directory")
             }
             if (process.exitValue() != 0) throw GradleException("Server exited with code ${process.exitValue()}; log: $log")
-            check(installedJars() == jarManifest.readText()) { "Server jar set changed during $scenario" }
+            check(installedJars(directory) == jarManifest.readText()) { "Server jar set changed during $scenario" }
         }
-        if (suite.startsWith("stowage")) {
+        if (migration) {
+            val source = providers.gradleProperty("stowageBaseline").orNull?.let { file(it) }
+                ?: layout.buildDirectory.dir("stowage-runtime/pack-0.0.10").get().asFile
+            val trial = project(":interop").tasks.named<Jar>("jar").get().archiveFile.get().asFile
+            exerciseStowageMigration(work, source, file("tools/selftest/pack-0.0.10.sha256"), modJars.get() + trial, ::runServer)
+        } else if (suite.startsWith("stowage")) {
             runServer(suite + "Freeze")
             runServer(suite + "Resume")
         } else if (suite == "glyph") {

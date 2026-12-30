@@ -4,6 +4,9 @@
 It needs Infinite API 0.9.0. Use the API built from this branch for recognition of portable
 storage by other mods. No other Infinite mod is required to play.
 
+See the [family workshop](PARTNERS.md) for Kinetic, Circuitry, Signals, Rootstock and Glyph.
+The [add-on guide](INTEROP.md) covers independent providers, optional fittings, recipes and save recovery.
+
 For a separate test instance, run `./gradlew stowagePlaytest` from the repository root with JDK 25.
 It checks the assets and inventories and writes `build/stowage-test/Infinite-Stowage-playtest.zip`.
 The ZIP includes the matching Infinite jars, checksums, licences and [test instructions](PLAYTEST.txt).

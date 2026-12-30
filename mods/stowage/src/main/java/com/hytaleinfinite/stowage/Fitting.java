@@ -71,11 +71,24 @@ enum Fitting {
         this.filter = filter;
     }
 
-    static Fitting type(ItemStack item) {
-        return ItemStack.isEmpty(item) || item.getQuantity() != 1 ? null : ITEMS.get(item.getItemId());
+    static Fitting lookup(String id) {
+        var builtin = ITEMS.get(id);
+        if (builtin!=null) return builtin;
+        var extra = FittingProviders.definition(id);
+        return extra==null ? null : valueOf(extra.role().name());
     }
 
-    boolean advanced(ItemStack item) { return upgrade != null && upgrade.equals(item.getItemId()); }
+    static boolean known(String id) { return ITEMS.containsKey(id) || FittingProviders.definition(id)!=null; }
+
+    static Fitting type(ItemStack item) {
+        return ItemStack.isEmpty(item) || item.getQuantity() != 1 ? null : lookup(item.getItemId());
+    }
+
+    boolean advanced(ItemStack item) {
+        if (upgrade!=null && upgrade.equals(item.getItemId())) return true;
+        var definition = FittingProviders.definition(item.getItemId());
+        return definition!=null && definition.advanced() && definition.role().name().equals(name());
+    }
 
     short index(SimpleItemContainer tray) {
         for (short i = 0; i < tray.getCapacity(); i++) if (type(tray.getItemStack(i)) == this) return i;

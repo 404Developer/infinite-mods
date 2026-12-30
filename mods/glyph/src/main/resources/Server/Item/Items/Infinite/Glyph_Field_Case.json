@@ -64,7 +64,7 @@
       "RequireNewClick": true,
       "Interactions": [
         {
-          "Type": "OpenItemStackContainer"
+          "Type": "GlyphOpenCase"
         }
       ]
     }

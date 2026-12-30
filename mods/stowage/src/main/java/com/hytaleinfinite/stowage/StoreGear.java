@@ -18,7 +18,8 @@ final class StoreGear {
         var roles = EnumSet.noneOf(Fitting.class);
         for (var item : Containers.stacks(tray)) {
             var type = Fitting.type(item);
-            if (type == null || !type.store || type == Fitting.STACK && !StackScale.type(item).store
+            if (type == null || !type.store || !FittingProviders.current(item,FittingProviders.host(kind))
+                    || type == Fitting.STACK && !StackScale.type(item).store
                     || !roles.add(type) || FittingRule.read(item) == null) return false;
         }
         return true;
@@ -41,7 +42,7 @@ final class StoreGear {
                 || kind == Fitting.COMPACTOR && Fitting.COMPRESSION.index(tray) >= 0) return false;
         for (short i = 0; i < tray.getCapacity(); i++) {
             if (ItemStack.isEmpty(tray.getItemStack(i))) {
-                var mounted = Disposal.mount(module);
+                var mounted = FittingProviders.mount(module);
                 if (mounted == null) return false;
                 tray.setItemStackForSlot(i, mounted, false);
                 return true;

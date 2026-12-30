@@ -42,7 +42,7 @@ final class ReelDeck {
     }
 
     int load(ItemStack item) {
-        if (ReelMedia.lookup(item) == null || !Cargo.allowed(item) || Fitting.ITEMS.containsKey(item.getItemId())) return -1;
+        if (ReelMedia.lookup(item) == null || !Cargo.allowed(item) || Fitting.known(item.getItemId())) return -1;
         for (short i = 0; i < slots.getCapacity(); i++) {
             if (!ItemStack.isEmpty(slots.getItemStack(i))) continue;
             boolean first = slots.isEmpty();

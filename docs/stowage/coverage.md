@@ -4,6 +4,8 @@
 
 The [workshop trial](development.md#the-workshop-trial) now includes the following parts of the plan. Each row remains open until its remaining variants and controls have evidence. The [item catalogue](variants.md) maps the actual IDs and upgrade paths to the groups below.
 
+The [family workshop](../../mods/stowage/PARTNERS.md) and [add-on tests](../../mods/stowage/INTEROP.md) cover tools, portable storage, machine permissions and recovery on disposable save copies. A headless inventory check cannot show what a player sees on a physical client.
+
 | Groups | Working on the development branch | Still to check or build |
 | --- | --- | --- |
 | S01–S04, S06, C01, C03, F01 | Six tiers, divided barrels, chest pairs, clearance, loaded conversions including six more native chest variants, packing, names, multi-term search, sorting, slot reservations, remembered samples, sort exclusions, displayed stock, inspection, operator recovery and pocket transfers | Physical client checks, reconnects and wider provider trials |

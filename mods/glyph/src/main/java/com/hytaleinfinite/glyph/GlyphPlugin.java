@@ -91,6 +91,7 @@ public final class GlyphPlugin extends JavaPlugin {
             });
         }
         getCodecRegistry(Interaction.CODEC).register("GlyphHandheld",Handheld.class,Handheld.CODEC);
+        getCodecRegistry(Interaction.CODEC).register("GlyphOpenCase",OpenFieldCase.class,OpenFieldCase.CODEC);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this,Console.class,"GlyphConsole",Console::open);
     }
 

@@ -35,6 +35,8 @@ Checked items are implemented. Playtesting helps decide what comes next.
 - [x] **Infinite supply** for an authorised player with a server-issued fitting and a paid seed.
   Leave the survival recipe disabled until the pack economy is approved.
 - [x] Add [retained recipes, stonecutting and timed processing](../mods/stowage/PROCESSING.md) with manual and repeat controls.
+- [x] Connect [partner machines, cases and crops](../mods/stowage/PARTNERS.md) through the shared API.
+- [x] Support [third-party fitting definitions](../mods/stowage/INTEROP.md), safe provider removal and a repeatable upgrade test from pack 0.0.10.
 - [ ] Complete the remaining [gameplay checks](stowage/coverage.md) and cross-mod trials.
 
 ## Released in 0.7.0

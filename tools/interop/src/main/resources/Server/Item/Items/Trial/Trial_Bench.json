@@ -1,0 +1,26 @@
+{
+  "TranslationProperties": {
+    "Name": "trial.items.Trial_Bench.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Trial_Bench.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Items/Trial/Bench.blockymodel",
+    "VariantRotation": "All",
+    "CustomModelTexture": [
+      {
+        "Texture": "Items/Trial/Bench.png",
+        "Weight": 1
+      }
+    ],
+    "BlockEntity": {
+      "Components": {
+        "TrialBench": {}
+      }
+    }
+  }
+}

@@ -336,7 +336,7 @@ def generate():
                 data["Interactions"]={"Secondary":{"RequireNewClick":True,"Interactions":[{"Type":"GlyphHandheld"}]}}
             elif name=="Field_Case":
                 data["Container"]={"Capacity":27}
-                data["Interactions"]={"Secondary":{"RequireNewClick":True,"Interactions":[{"Type":"OpenItemStackContainer"}]}}
+                data["Interactions"]={"Secondary":{"RequireNewClick":True,"Interactions":[{"Type":"GlyphOpenCase"}]}}
         if group:=family(name):
             data.setdefault("Tags",{})["Glyph"]=[group]
         model = model_for(name,path,data.get("BlockType"))
