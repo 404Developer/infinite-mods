@@ -85,9 +85,26 @@ The [Lattice branch](https://github.com/404Developer/infinite-mods/commit/4b724e
 
 ## Testing the launcher preview
 
-The [seven-mod baseline](https://github.com/404Developer/infinite-mods/tree/cd6b7453a04f47a809a9ed87c602383ad4e34856) and [eight-mod baseline with Lattice](https://github.com/404Developer/infinite-mods/tree/c3d9c8994e16f3dc67fae111f72d7312dd8b9353) use separate instance IDs. Version `0.0.10-stowage.3` was tested on Windows. The next workshop preview is `0.0.10-stowage.4`. The released instance stays on 0.0.10.
+The [seven-mod baseline](https://github.com/404Developer/infinite-mods/tree/cd6b7453a04f47a809a9ed87c602383ad4e34856) and [eight-mod baseline with Lattice](https://github.com/404Developer/infinite-mods/tree/c3d9c8994e16f3dc67fae111f72d7312dd8b9353) use separate instance IDs. Version `0.0.10-stowage.3` was tested on Windows. For testing use preview `0.0.10-stowage.4` from the [seven-mod branch](https://github.com/404Developer/infinite-mods/tree/feature/stowage) or the [eight-mod branch](https://github.com/404Developer/infinite-mods/tree/feature/stowage-lattice). The released instance stays on 0.0.10.
 
 For a new instance choose **Library → Browse modpacks → Install from elsewhere → From a .infpack file…** in Hytale: Infinite. Choosing the archive installs it immediately. Choose **Go play** and check **7/7 mods** or **8/8 mods** before pressing **Play**. For an existing preview, close the game, back up the test world and choose **Instance → Update from file…** for the same variant. The local upgrade trial kept a save, a custom configuration and the original game folders in both variants. Reapplying the same archive changed no jars. An update using the other pack ID was refused.
+
+### Preview .4
+
+Build each variant in its own checkout with JDK 25 and `./gradlew stowagePlaytest`. Each pair under `build/stowage-test` contains the same jars. The launcher takes the `.infpack`. The server takes the matching `.zip` and includes `SHA256SUMS.txt`.
+
+| Build | Filename before the extension | Inventory checks | Packaged menu images |
+| --- | --- | ---: | ---: |
+| [API, five companion mods and Stowage](https://github.com/404Developer/infinite-mods/tree/9400c9f98d6139c12179e93551735d422aa71248) | `Infinite-Stowage-playtest` | 10,289 | 1,797 |
+| [Same family with Lattice](https://github.com/404Developer/infinite-mods/tree/a6238bbee928defee080c474f0e5f7653cc2d73a) | `Infinite-Stowage-Lattice-playtest` | 10,293 | 1,828 |
+
+Both builds passed strict asset validation on Hytale 0.8.3. The seven-mod login and Creative hub suite passed 239 checks. The eight-mod suite passed 240. Both encoded and decoded 52 packets. Every packaged jar matched its login run and its dedicated server archive by SHA-256.
+
+In two disposable launcher instances, a fresh installation of the previous preview followed by an update to `.4` replaced six jars in each variant. Rootstock was unchanged in both variants and Lattice was unchanged in the combined build. Both updates kept the saved game and custom configuration. The launcher restored the original folders, rejected a different pack ID and made no further changes on reapplying the correct archive.
+
+The combined branch adds four checks for [mixed inventory slots](https://github.com/404Developer/infinite-mods/blob/a6238bbee928defee080c474f0e5f7653cc2d73a/mods/stowage/src/inventoryChecks/java/com/hytaleinfinite/stowage/PortableChecks.java). A one-item machine socket accepts one unit in a preview and the same one on payment. A neighbouring item pocket cannot accept another bag.
+
+The [native inventory changes](../../mods/stowage/INTEROP.md#recognise-a-native-inventory) also passed the family workshop with 13,185 checks and 617 on restart, and the independent partner workshop with 4,481 and 373. Those trials used the same 26 changed source files before the final texture packaging change. In a separate copied-save trial the test provider was removed and restored, with 138 and 140 checks respectively. The unavailable pack retained its original contents. Rollback to an untouched copy passed 105 checks.
 
 ### Creative hub regression
 
@@ -105,7 +122,7 @@ The Windows client accepted the Stowage menu in preview `.3`. Its log also repor
 
 Preview `.4` ships [pixel-doubled menu art](../../build-logic/src/main/kotlin/infinite/gradle/PackMenuTextures.kt) at its logical size. Every group of four pixels must have identical colour and alpha before it can be replaced by one. This compacted 1,504 panels and retained 33 high-detail textures at their authored resolution. The build also pads 153 held Glyph Rover textures to 128 × 96 without moving any pixels. The item check now includes generated appearances.
 
-Run `python -m unittest test_menu_textures test_glyph_screens.RoverTest.test_packaged_held_rovers` from `tools/art` after building the jars. The family budget is now 25,165,824 pixels. The standalone build uses 17,573,051. The [client checks](../../mods/stowage/PLAYTEST.txt) in the next set of test worlds are still needed to verify the logs, icons and button appearance in the new build.
+Run `python -m unittest test_menu_textures test_glyph_screens.RoverTest.test_packaged_held_rovers` from `tools/art` after building the jars. The family budget is now 25,165,824 pixels. The seven-mod build uses 17,573,051. With Lattice the total is 17,696,443. The jar comparisons passed on both variants. The [client checks](../../mods/stowage/PLAYTEST.txt) in the next set of test worlds are still needed to verify the logs, icons and button appearance in the new build.
 
 ## Verification and handover
 
@@ -174,7 +191,7 @@ The [Field Guide](https://github.com/404Developer/infinite-docs/tree/cfcf9ad0add
 | Independent inventory | The [bench fixture](../../tools/interop/src/main/java/example/interop/Bench.java) rotates and exposes item, liquid and energy ports. The [trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageInteropTests.java) exchanges stock in both directions and rechecks attachments, filters, claims, equipment, recipes and a native furnace output after storage operations. |
 | Family workshop | [Partner machines](../../mods/stowage/PARTNERS.md) move actual variants between a vault, ducts, funnel and drawer. The crop trial includes every base harvest. Portable cases, active Echo aliases and a Rover test both accepting and refusing items. The [seven-mod preview .2](https://github.com/404Developer/infinite-mods/tree/1cb569335bde7e9c74d3e42c2cf17f5cd57e380d) passed 13,181 checks and 617 on restart. The [powered Lattice trial](https://github.com/404Developer/infinite-mods/tree/de02f0827302dc068fc13d983f0fe5ca6c96587c) passed 3,032 checks and 1,939 on restart. |
 | Save copies | [Upgrade and removal trials](../../mods/stowage/INTEROP.md#reproduce-the-tests) seed native inventories on published pack 0.0.10, upgrade the copy, reopen it, disable each companion on its own branch of that copy, restore and recheck. Rollback uses the unmodified pre-upgrade backup. |
-| Real clients | [One Windows session](#creative-hub-regression) verified the pack slot display and transfers in Creative Crossroads on preview `.2`. Check `.3` shortcuts and fitting controls on a physical keyboard, rotated labels, disconnects, death, two players sharing a store, a pipe and a Glyph Rover. |
+| Real clients | [Windows sessions](#creative-hub-regression) verified the Creative transfer on `.2` and `.3`, plus the worn Field Pack, Pickup, filter samples and Adventure shortcuts I and L on `.3`. Check `.4` menu textures, tool selection, rotated labels, disconnects, death, two players sharing a store, a pipe and a Glyph Rover. |
 | Field Guide | The [unreleased workshop guide](https://github.com/404Developer/infinite-docs/blob/feature/stowage/Stowage.md) and [mod author notes](https://github.com/404Developer/infinite-docs/blob/feature/stowage/Stowage-API.md) track each handover. Run `node tools/stowage.js --check ../infinite-mods` in `infinite-docs` after updating definitions, artwork or acquisition paths. |
 | Release | No deployment. Repeat the [release baseline checks](README.md#delivery-through-switchyard) at handover. Keep Launcher Worker on hold until an accepted candidate is ready. |
 

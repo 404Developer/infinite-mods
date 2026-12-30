@@ -40,7 +40,9 @@ Checked items are implemented. Playtesting helps decide what comes next.
 - [x] Exercise all 2,575 drawer capacity layouts and full partner destinations across reload.
 - [x] Cover [worn, placed and dropped equipment](../mods/stowage/PERSONAL.md) in server trials,
   including interrupted creature moves, a reconnect and checks of 512 eligible scouts.
-- [ ] Verify controls, labels, open screens, reconnects and dropped packs with real clients.
+- [x] In the [Windows workshop](stowage/development.md#creative-hub-regression), move one stack unit in Creative, install Pickup, equip the loaded pack and reopen it with **I** in Adventure.
+- [x] Keep [pixel-doubled menus](stowage/development.md#shared-menu-textures) at logical size and validate the generated held Rover skins.
+- [ ] Check the packed menus in both previews, rotated labels, reconnects and dropped packs with real clients.
 - [x] Repeat the [Lattice server trials](stowage/compatibility.md#digital-storage-trials) for crafting, access changes and mixed traffic at 1, 64 and 256 stores.
 - [x] Interrupt a [two-world Echo transfer](../mods/stowage/NETWORKS.md#reproduce-an-interrupted-save) on a disposable server and test recovery from a stopped backup.
 - [ ] Check mixed traffic on a populated Lattice server with real clients and claims.
@@ -49,6 +51,7 @@ Checked items are implemented. Playtesting helps decide what comes next.
 - [x] Add [retained recipes, stonecutting and timed processing](../mods/stowage/PROCESSING.md) with manual and repeat controls.
 - [x] Connect [partner machines, cases and crops](../mods/stowage/PARTNERS.md) through the shared API.
 - [x] Support [third-party fitting definitions](../mods/stowage/INTEROP.md), safe provider removal and a repeatable upgrade test from pack 0.0.10.
+- [x] Block nested [native and declared inventories](../mods/stowage/INTEROP.md#recognise-a-native-inventory) and withdraw previously accepted cargo after a provider change.
 - [ ] Complete the remaining [gameplay checks](stowage/coverage.md) and cross-mod trials.
 
 ## Released in 0.7.0

@@ -1241,6 +1241,14 @@ and the final change has a null `current()`. Reconnect to a replacement station.
   Only a stack with that top-level metadata key then counts as a container. Even an
   empty value counts. Declare the rule inside `Registrations.record` and close the
   registrations at shutdown. Each bridge can withdraw its own rule independently.
+  `Containers.hasAttachedInventory(stack)` recognises a native inventory declared
+  on the item, a native `Container` document with a capacity or item list, or
+  an active bridge declaration. A host that already has the portable tag can
+  check for a second inventory this way. Use `holdsItems` for the broader
+  question of whether an incoming item is a carrier.
+  `Containers.isPortableSlot(container, slot)` follows the addressed slot in a
+  combined inventory. Transfer helpers refuse to place a carrier inside an
+  item inventory. Ordinary neighbouring slots remain usable.
   If you cache a decision, compare `Containers.portableRevision()` with the
   value you read before resolving it. The number changes on registration
   and removal, and is local to the current server process.
