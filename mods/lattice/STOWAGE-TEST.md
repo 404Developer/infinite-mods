@@ -13,6 +13,25 @@ Stowage from `feature/stowage`, with compatibility changes in
 Keep the combined and standalone test installations separate. The official
 pack has not changed.
 
+## Check the client and machine slots
+
+Pair `Infinite-Stowage-Lattice-playtest.infpack` with the matching
+`Infinite-Stowage-Lattice-playtest.zip`. The combined build includes its
+own API and companion changes. Keep the eight jars together.
+
+Open a terminal and check each navigation button for missing icons. Try a
+Circuitry machine, a Glyph screen and a native dropdown before checking
+the client log for `Texture atlas rejected image`. The previous build lost
+all 31 Lattice menu textures to the shared atlas. This build passed the jar
+pixel comparison. It needs a fresh client check.
+
+Offer a stack to a single-item machine socket. Only one should enter.
+An occupied socket should accept zero. If an add-on combines this tray
+with an item inventory, try moving a portable store into the pocket.
+It should stay at its source. Confirm ordinary cargo still moves.
+The [automated inventory trial](https://github.com/404Developer/infinite-mods/blob/feature/stowage-lattice/mods/stowage/src/inventoryChecks/java/com/hytaleinfinite/stowage/PortableChecks.java)
+covers both the direct slot and port paths.
+
 ## Try a small powered workshop
 
 1. Mount a Storage Bus on a Store Controller serving a Drawer with seven

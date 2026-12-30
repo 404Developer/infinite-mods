@@ -134,11 +134,11 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
         }
         invalidPlan = spec() == null || links == null || !links.valid(hub())
             || items != null && Containers.stacks(items).stream().anyMatch(item -> !Cargo.resolved(item))
-            || !StackSpace.valid(space, items, gear) || slots() != spec().capacity() || plan != null && !plan.valid(this)
+            || !StackSpace.valid(space, items, gear) || slots() != spec().capacity() || plan != null && !plan.valid(this, true)
             || !Compression.valid(this, groups, gear, scale())
             || rack == null || !rack.valid(spec().rack() ? spec().sockets() : 0)
             || !rack.supports(spec().compartments(), false, spec().compact())
-            || (spec().compact() || !rack.vacant()) && bulk == null || bulk != null && !bulk.valid(this);
+            || (spec().compact() || !rack.vacant()) && bulk == null || bulk != null && !bulk.valid(this, true);
     }
 
     public static Cabinet at(World world, long pos) {
@@ -280,7 +280,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
     }
 
     private boolean allowsOutput(ItemStack item) {
-        return gear == null || Fitting.OUTPUT.allows(gear, item, items);
+        return Cargo.retained(item) && (gear == null || Fitting.OUTPUT.allows(gear, item, items));
     }
 
     void report(java.util.function.BiConsumer<ItemStack, Long> sink) {
@@ -396,7 +396,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
         if (linked(index) != null) return "Release this compression group before changing the slot.";
         var updated = plan == null ? new SlotPlan(slots()) : plan.copy(slots());
         var result = updated.change(action, index, items.getItemStack((short) index), held);
-        if (space != null && updated.sample(index) != null) {
+        if (space != null && updated.sample(index) != null && !Cargo.same(updated.sample(index), remembered(index))) {
             var trial = clone();
             trial.plan = updated;
             if (Packed.write(trial, new ItemStack(kind)) == null) return "The sample is too complex to save.";
@@ -429,21 +429,32 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
                 || style != 0 && type.family() != StoreKind.Family.BARREL) return false;
         for (int i = 0; i < locks.length; i++) {
             if (locks[i] != null && (!drawer() || i >= type.compartments() || locks[i].getQuantity() != 1
-                    || !Cargo.retained(locks[i]))) return false;
+                    || !Cargo.retained(locks[i], true))) return false;
         }
         return true;
     }
 
     /** Validate every physical slot before importing a payload or rebuilding a tray. */
     boolean intact() {
+        return intact(false);
+    }
+
+    /** An old sealed tray may be opened for recovery, but cannot be newly sealed with another inventory inside. */
+    boolean readableCargo() {
+        return intact(true);
+    }
+
+    private boolean intact(boolean recovering) {
         if (!available() || controller() || !StackSpace.valid(space, items, gear)) return false;
         if (!Compression.valid(this, groups, gear, scale())) return false;
-        if (bulk != null) return bulk.valid(this);
+        if (plan != null && !plan.valid(this, recovering)) return false;
+        if (!recovering) for (var lock : locks) if (lock != null && !Cargo.retained(lock)) return false;
+        if (bulk != null) return bulk.valid(this, recovering);
         for (int part = 0; part < spec().compartments(); part++) {
             var sample = sample(part);
             for (short i = (short) start(part); i < end(part); i++) {
                 var item = items.getItemStack(i);
-                if (!ItemStack.isEmpty(item) && (!Cargo.retained(item) || !suitable(item)
+                if (!ItemStack.isEmpty(item) && (!Cargo.retained(item, recovering) || !suitable(item)
                         || drawer() && !Cargo.same(item, sample))) return false;
             }
         }
@@ -487,6 +498,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
                     low = new ItemStack(chain.items().getFirst());
                     bulk.bind(chain);
                 }
+                if (!Cargo.allowed(low)) return false;
                 locks[0] = low;
             }
             touch();
@@ -495,6 +507,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
         if (locked(part)) locks[part] = null;
         else {
             var actual = sample(part);
+            if (actual != null && !Cargo.allowed(actual)) return false;
             if (actual == null && (!Cargo.allowed(template) || bulk != null && !sealable(part, template))) return false;
             var next = actual == null ? template.withQuantity(1) : actual;
             if (space != null) {
@@ -759,12 +772,13 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
     ItemStack take(int max, Predicate<ItemStack> filter, boolean simulate) {
         if (max <= 0 || !available() || controller()) return null;
         long before = revision;
+        long policy = FittingProviders.revision();
         if (bulk != null) {
             for (int p = 0; p < (spec().compact() ? 1 : spec().compartments()); p++) {
                 var stack = bulk.preview(this, p, max);
                 if (stack == null) continue;
                 boolean accept = allowsOutput(stack) && filter.test(stack);
-                if (before != revision || !available()) return null;
+                if (before != revision || policy != FittingProviders.revision() || !available()) return null;
                 if (!accept) continue;
                 if (!simulate) {
                     bulk.remove(this, p, stack.getQuantity());
@@ -780,7 +794,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
             var stack = visible(i);
             if (!Cargo.resolved(stack)) continue;
             boolean accept = allowsOutput(stack) && filter.test(stack);
-            if (before != revision || !available()) return null;
+            if (before != revision || policy != FittingProviders.revision() || !available()) return null;
             if (!accept) continue;
             int n = Math.min(max, Math.min(stack.getQuantity(), stack.getItem().getMaxStack()));
             if (!simulate) {
@@ -818,6 +832,10 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
         if (!Cargo.resolved(stack)) return 0;
         busy = true;
         try {
+            // A formerly stackable partner item may now have one attached inventory.
+            // Splitting that saved stack would copy its payload onto both halves.
+            if (stack.getQuantity() > 1 && Cargo.recoverable(stack)
+                    && (limit < stack.getQuantity() || receiver.insert(stack,true) != stack.getQuantity())) return 0;
             int n;
             if (space == null && linked(slot) == null) n = Containers.move(items, (short) slot, receiver, limit);
             else {

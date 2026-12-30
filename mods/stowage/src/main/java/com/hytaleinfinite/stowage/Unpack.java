@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.BlockDrops;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.WorldCache;
@@ -42,6 +43,14 @@ final class Unpack extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
         if (main && pending != null) pending.remove(key);
         var stack = event.getItemInHand();
         boolean pack = Pack.isPack(stack);
+        // Placing a storage shell creates a new block inventory and consumes the item.
+        // No callback here can migrate a different provider's attached inventory.
+        if (!ItemStack.isEmpty(stack) && (pack || StoreKind.of(stack.getItemId()) != null
+                || Cistern.TYPES.containsKey(stack.getItemId())) && Containers.hasAttachedInventory(stack)) {
+            event.setCancelled(true);
+            if (main) Blocks.resend(world, pos.x, pos.y, pos.z);
+            return;
+        }
         if (!pack && !Packed.sealed(stack) && !Cistern.sealed(stack)) return;
         var cargo = Packed.sealed(stack) ? Packed.read(stack) : null;
         var liquid = Cistern.read(stack);

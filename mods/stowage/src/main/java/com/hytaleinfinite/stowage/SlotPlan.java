@@ -36,13 +36,13 @@ final class SlotPlan {
         return copy;
     }
 
-    boolean valid(Cabinet tray) {
+    boolean valid(Cabinet tray, boolean recovering) {
         if (!tray.plannable() || samples == null || samples.getCapacity() != tray.slots()
                 || flags == null || flags.length != tray.slots() || display < -1 || display >= flags.length
                 || turn < 0 || turn > 3) return false;
         for (int i = 0; i < flags.length; i++) {
             var sample = sample(i);
-            if ((flags[i] & ~3) != 0 || sample != null && (!Cargo.retained(sample) || sample.getQuantity() != 1)) return false;
+            if ((flags[i] & ~3) != 0 || sample != null && (!Cargo.retained(sample, recovering) || sample.getQuantity() != 1)) return false;
             var stack = tray.items().getItemStack((short) i);
             if (reserved(i) && !ItemStack.isEmpty(stack) && !Cargo.same(stack, sample)) return false;
         }
@@ -75,6 +75,8 @@ final class SlotPlan {
         var source = !ItemStack.isEmpty(stack) ? stack : memory != null ? memory : held;
         switch (action) {
             case "Reserve" -> {
+                if (!reserved(index) && !ItemStack.isEmpty(stack) && !Cargo.allowed(stack))
+                    return "Remove this item before reserving the slot.";
                 if (!reserved(index) && Cargo.allowed(source)) {
                     samples.setItemStackForSlot((short) index, source.withQuantity(1), false);
                 }

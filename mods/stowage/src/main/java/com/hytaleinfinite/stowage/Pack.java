@@ -112,7 +112,8 @@ public final class Pack {
 
     @SuppressWarnings("deprecation")
     private static Pack read(ItemStack shell, boolean nested) {
-        if (!isPack(shell) || shell.getQuantity() != 1 || Channels.bound(shell)) return null;
+        if (!isPack(shell) || shell.getQuantity() != 1 || Channels.bound(shell)
+                || Containers.hasAttachedInventory(shell)) return null;
         var canvas = PackCanvas.SHELLS.get(shell.getItemId());
         int tier = canvas.grade();
         if (shell.getMetadata() == null || !shell.getMetadata().containsKey(KEY)) {
@@ -163,7 +164,7 @@ public final class Pack {
             children.add(pack.id);
             for (var stack : Containers.stacks(pack.items)) {
                 if (Cargo.allowed(stack)) continue;
-                if (Cargo.withdrawalOnly(stack)) {
+                if (Cargo.withdrawalOnly(stack) || Cargo.recoverable(stack)) {
                     if (pack.withdrawals == null) pack.withdrawals = new java.util.ArrayList<>();
                     pack.withdrawals.add(stack);
                     continue;
@@ -172,6 +173,10 @@ public final class Pack {
                         || !stack.getMetadata().containsKey(KEY)) return null;
                 var child = read(stack, true);
                 if (child == null || !children.add(child.id)) return null;
+                if (child.withdrawals != null) {
+                    if (pack.withdrawals == null) pack.withdrawals = new java.util.ArrayList<>();
+                    pack.withdrawals.add(stack);
+                }
             }
             return pack;
         } catch (RuntimeException invalid) {
@@ -194,8 +199,15 @@ public final class Pack {
         if (!isPack(shell) || shell.getQuantity() != 1 || PackCanvas.SHELLS.get(shell.getItemId()).grade() > grade) return null;
         try {
             if (!syncScale()) return null;
+            if (withdrawals != null) {
+                var original = read(shell);
+                if (original == null || !id.equals(original.id) || !original.retainsOnly(this)) return null;
+            }
             String upgraded = new PackCanvas(grade, shade).id();
-            if (!upgraded.equals(shell.getItemId())) shell = new ItemStack(upgraded, 1, shell.getMetadata());
+            if (!upgraded.equals(shell.getItemId())) {
+                if (Containers.hasAttachedInventory(shell)) return null;
+                shell = new ItemStack(upgraded, 1, shell.getMetadata());
+            }
             ItemStack result = describe(shell.withMetadata(DATA, this));
             ItemMetadataValidation.requireValid(result.getMetadata());
             var check = read(result);
@@ -477,7 +489,7 @@ public final class Pack {
             () -> add(offer,true), receipt) : 0;
         if (!fitted(Fitting.NEST.id)) return 0;
         var child = read(offer, true);
-        if (child == null || id.equals(child.id)) return 0;
+        if (child == null || child.withdrawals != null || id.equals(child.id)) return 0;
         short empty = -1;
         for (short i = 0; i < items.getCapacity(); i++) {
             var here = items.getItemStack(i);

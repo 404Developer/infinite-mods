@@ -101,6 +101,7 @@ final class PackUnit {
     /** Either lookup and the writer can call another mod. A rejected charge must
      * leave this slot alone and let the remaining packs continue their pulse. */
     private ItemStack charge(ItemStack item) {
+        long policy = FittingProviders.revision();
         try {
             var target = Rechargeable.find(item);
             if (target == null) return null;
@@ -110,7 +111,8 @@ final class PackUnit {
             // A partner may select a different native model for each charge band.
             if (!Cargo.allowed(next) || next.getQuantity() != 1) return null;
             var credited = Rechargeable.find(next);
-            if (credited == null || credited.capacity() != target.capacity() || credited.stored() != target.stored() + supplied) return null;
+            if (credited == null || credited.capacity() != target.capacity() || credited.stored() != target.stored() + supplied
+                    || policy != FittingProviders.revision()) return null;
             stored -= supplied;
             return next;
         } catch (RuntimeException unavailable) {
@@ -122,7 +124,9 @@ final class PackUnit {
     ItemStack service(ItemStack item, boolean auto) {
         if (!Cargo.allowed(item) || item.getQuantity() != 1) return null;
         if (!tank()) return charge(item);
+        long policy = FittingProviders.revision();
         var from = LiquidMeasure.drain(item);
+        if (policy != FittingProviders.revision()) return null;
         if (from != null && (!auto || flow == 1)) {
             if (!fluid(from.liquid()) || !liquid.isEmpty() && !liquid.equals(from.liquid())
                     || from.amount() > capacity() - stored || !Cargo.allowed(from.result())) return null;
@@ -132,7 +136,7 @@ final class PackUnit {
         }
         if (auto && flow != 2) return null;
         var to = LiquidMeasure.fill(item, liquid);
-        if (to == null || to.amount() > stored || !Cargo.allowed(to.result())) return null;
+        if (to == null || to.amount() > stored || !Cargo.allowed(to.result()) || policy != FittingProviders.revision()) return null;
         stored -= to.amount();
         if (stored == 0) liquid = "";
         return to.result();
@@ -153,12 +157,13 @@ final class PackUnit {
     boolean direct(Carry carry, ReturnTrip.Slot owner, ItemStack shell, Pack bag,
                    ReturnTrip.Slot source, ItemStack item, java.util.function.BooleanSupplier current) {
         if (owner.equals(source) || source.get() != item || owner.get() != shell) return false;
+        long policy = FittingProviders.revision();
         var next = service(item, false);
         if (next == null || !save(bag)) return false;
         var changed = bag.write(shell);
         if (changed == null || !current.getAsBoolean() || owner.get() != shell || source.get() != item
                 || !source.container().removeItemStackFromSlot(source.index(), item, 1, true, true).succeeded()) return false;
-        boolean paid = current.getAsBoolean() && owner.replace(shell, changed);
+        boolean paid = current.getAsBoolean() && policy == FittingProviders.revision() && owner.replace(shell, changed);
         var returned = paid ? next : item;
         if (!ItemStack.isEmpty(source.get())
                 || !source.container().addItemStackToSlot(source.index(), returned, true, true).succeeded()) carry.recover(returned);

@@ -1,7 +1,9 @@
 package com.hytaleinfinite.api.item;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.CombinedItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.inventory.container.ItemStackItemContainer;
 import com.hypixel.hytale.server.core.inventory.transaction.ItemStackTransaction;
 import java.util.List;
 import java.util.function.Predicate;
@@ -23,6 +25,8 @@ public record ContainerPort(List<ItemContainer> into, List<ItemContainer> outOf)
     @Override
     public boolean canInsertAll(@Nonnull List<ItemStack> stacks) {
         if (stacks.size() <= 1) return ItemPort.super.canInsertAll(stacks);
+        // A native item inventory cannot be cloned. Never simulate a batch on its live owner.
+        if (into.stream().anyMatch(c -> contains(c, ItemStackItemContainer.class))) return false;
         var copies = new java.util.IdentityHashMap<ItemContainer, ItemContainer>();
         var trial = new ContainerPort(into.stream().map(c -> copies.computeIfAbsent(c, ItemContainer::clone)).toList(),
             List.of());
@@ -41,17 +45,42 @@ public record ContainerPort(List<ItemContainer> into, List<ItemContainer> outOf)
         int done = 0;
         for (ItemContainer container : into) {
             ItemStack rest = done == 0 ? stack : stack.withQuantity(wanted - done);
-            if (container instanceof Containers.Intake limited) {
-                int room = limited.roomFor(rest);
-                if (room <= 0) continue;
-                if (room < rest.getQuantity()) rest = rest.withQuantity(room);
-            }
-            done += simulate ? room(container, rest) : add(container, rest);
+            done += insert(container, rest, simulate);
             if (done >= wanted) {
                 break;
             }
         }
         return done;
+    }
+
+    private static boolean contains(ItemContainer container, Class<?> kind) {
+        if (kind.isInstance(container)) return true;
+        if (container instanceof CombinedItemContainer group) {
+            for (int i = 0; i < group.getContainersSize(); i++) {
+                if (contains(group.getContainer(i), kind)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static int insert(ItemContainer container, ItemStack stack, boolean simulate) {
+        // Check the tray at each level, including an intake next to a native item pocket.
+        if (container instanceof Containers.Intake limited) {
+            int room = limited.roomFor(stack);
+            if (room <= 0) return 0;
+            if (room < stack.getQuantity()) stack = stack.withQuantity(room);
+        }
+        if (container instanceof ItemStackItemContainer && Containers.holdsItems(stack)) return 0;
+        if (container instanceof CombinedItemContainer group && (contains(group, Containers.Intake.class)
+                || contains(group, ItemStackItemContainer.class) && Containers.holdsItems(stack))) {
+            // Keep ordinary slots usable without bypassing a neighbouring machine or pocket.
+            int done = 0;
+            for (int i = 0; i < group.getContainersSize() && done < stack.getQuantity(); i++) {
+                done += insert(group.getContainer(i), stack.withQuantity(stack.getQuantity() - done), simulate);
+            }
+            return done;
+        }
+        return simulate ? room(container, stack) : add(container, stack);
     }
 
     @Override

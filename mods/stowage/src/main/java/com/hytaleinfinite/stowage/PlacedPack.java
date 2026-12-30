@@ -164,6 +164,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
 
             @Override public ItemStack extract(int max, Predicate<ItemStack> filter, boolean simulate) {
                 var before = slot.get();
+                long policy = FittingProviders.revision();
                 if (max <= 0 || !current(before)) return null;
                 var bag = Pack.read(before);
                 if (bag == null) return null;
@@ -171,7 +172,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
                     var item = bag.items().getItemStack(i);
                     if (bag.protectedSlot(i) || !Cargo.automatic(item) || !bag.output(item)) continue;
                     boolean pass = filter.test(item);
-                    if (!current(before)) return null;
+                    if (!current(before) || policy != FittingProviders.revision()) return null;
                     if (!pass) continue;
                     int n = Math.min(max, item.getQuantity());
                     bag.debit(i, n);

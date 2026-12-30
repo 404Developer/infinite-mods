@@ -3,6 +3,7 @@ package com.hytaleinfinite.stowage;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.stowage.ReturnTrip.Slot;
 import java.util.UUID;
@@ -22,6 +23,7 @@ final class ServiceHost {
     private final Wall wall;
     private final Cabinet store;
     private final long revision;
+    private final long policy = FittingProviders.revision();
     private final Slot held;
     private final PlacedPack placed;
     private final ItemStack shell;
@@ -29,7 +31,9 @@ final class ServiceHost {
 
     void requireConsent(java.util.function.BooleanSupplier check) { consent = check; }
 
-    boolean authorised() { return consent == null || consent.getAsBoolean(); }
+    boolean authorised() {
+        return (consent == null || consent.getAsBoolean()) && policy == FittingProviders.revision();
+    }
 
     private ServiceHost(Carry carry, Wall wall, PlacedPack placed, long pos, Slot held, Pack bag) {
         this(carry.world(), carry.player().getUuid(), carry, wall, placed, pos, held, bag, false);
@@ -61,7 +65,8 @@ final class ServiceHost {
                     || !carry.player().getUuid().equals(wall.actor)) return null;
             return new ServiceHost(carry, wall, null, wall.pos, null, null);
         }
-        if (held == null || held.parent() != null || Channels.bound(held.get())) return null;
+        if (held == null || held.parent() != null || Containers.isPortableSlot(held.container(), held.index())
+                || Channels.bound(held.get())) return null;
         var bag = Pack.read(held.get());
         if (bag == null) return null;
         var host = new ServiceHost(carry, null, placed, pos, held, bag);
@@ -123,6 +128,7 @@ final class ServiceHost {
     }
 
     boolean live() {
+        if (policy != FittingProviders.revision()) return false;
         if (automated && !permitsRepeat()) return false;
         if (wall != null) return wall.live() && wall.clearLid() && revision == wall.root.revision() && authorised();
         if (held.get() != shell) return false;
@@ -137,7 +143,7 @@ final class ServiceHost {
     ItemStack usable(short i) {
         if (i < 0 || i >= stock.getCapacity() || reserved(i)) return null;
         var item = stock.getItemStack(i);
-        if (ItemStack.isEmpty(item) || !Fitting.OUTPUT.allows(tray, item, stock)) return null;
+        if (!Cargo.allowed(item) || !Fitting.OUTPUT.allows(tray, item, stock)) return null;
         return item;
     }
 

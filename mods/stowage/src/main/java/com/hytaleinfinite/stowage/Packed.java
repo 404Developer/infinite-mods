@@ -3,6 +3,7 @@ package com.hytaleinfinite.stowage;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.item.Containers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -27,7 +28,8 @@ public final class Packed {
 
     @SuppressWarnings("deprecation")
     public static Cabinet read(ItemStack shell) {
-        if (ItemStack.isEmpty(shell) || shell.getQuantity() != 1 || !Cargo.resolved(shell)) return null;
+        if (ItemStack.isEmpty(shell) || shell.getQuantity() != 1 || !Cargo.resolved(shell)
+                || Containers.hasAttachedInventory(shell)) return null;
         var type = StoreKind.of(shell.getItemId());
         if (type == null || type.family() == StoreKind.Family.CONTROLLER) return null;
         if (!sealed(shell)) {
@@ -41,7 +43,7 @@ public final class Packed {
             if (!data.isInt32("Version") || !data.isString("Id") || !data.isDocument("Items")
                     || !data.getDocument("Items").isDocument("Items")) return null;
             var saved = shell.getFromMetadataOrNull(DATA);
-            if (saved == null || saved.spec() != type || saved.partner() != null || !saved.intact()) return null;
+            if (saved == null || saved.spec() != type || saved.partner() != null || !saved.readableCargo()) return null;
             // Reject any lossy decode, including an out-of-bounds or unrecognised slot.
             var encoded = Cabinet.CODEC.encode(saved).asDocument();
             for (var field : data.entrySet()) {
@@ -53,9 +55,27 @@ public final class Packed {
         }
     }
 
-    @SuppressWarnings("deprecation")
     static ItemStack write(Cabinet source, ItemStack shell) {
-        if (!source.intact()) return null;
+        if (!source.intact() && !sameTrunk(source, shell)) return null;
+        return encode(source, shell);
+    }
+
+    // A carried trunk may have several formerly ordinary items. Let the owner take
+    // them out one at a time, never introduce a new one or replace its payload.
+    private static boolean sameTrunk(Cabinet next, ItemStack shell) {
+        if (next.spec() == null || next.spec().family() != StoreKind.Family.TRUNK
+                || !sealed(shell) || !next.readableCargo()) return false;
+        var before = read(shell);
+        if (before == null || before.spec() != next.spec() || !before.id().equals(next.id())) return false;
+        for (short i = 0; i < next.slots(); i++) {
+            var item = next.items().getItemStack(i);
+            if (Cargo.recoverable(item) && !item.equals(before.items().getItemStack(i))) return false;
+        }
+        return true;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static ItemStack encode(Cabinet source, ItemStack shell) {
         var saved = source.clone();
         saved.forgetLink();
         if (saved.partner() != null) saved.pair(null, null);
@@ -77,7 +97,9 @@ public final class Packed {
         var shell = new ItemStack(store.spec().id(), 1);
         var contents = store.contents();
         if (store.ticket() != null || store.spec().family() == StoreKind.Family.TRUNK || store.bulk() || store.fitted() || contents.size() > 27) {
-            var item = write(store, shell);
+            // Breaking an existing counted store must preserve its full balance. A single
+            // visible stack can represent millions of units, including a retired variant.
+            var item = store.readableCargo() ? encode(store, shell) : null;
             if (item != null) return List.of(item);
         }
         var loose = new ArrayList<ItemStack>(contents.size() + 1);

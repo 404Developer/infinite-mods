@@ -48,6 +48,7 @@ final class StowageInteropTests {
     private ItemContainer hot;
     private final DrawerPartnerTests machines;
     private final ArmouryPartnerTests armoury;
+    private final PortablePartnerTests portable;
     private final World world;
     private final PretendPlayer user;
     private final BiConsumer<Boolean,String> check;
@@ -56,6 +57,7 @@ final class StowageInteropTests {
         this.world = world;
         this.user = user;
         armoury = new ArmouryPartnerTests(world,check);
+        portable = new PortablePartnerTests(world,user,check);
         machines = new DrawerPartnerTests(world,user,check);
         this.check = check;
         provider = FittingProviders.register(FILTER_RULE);
@@ -71,6 +73,7 @@ final class StowageInteropTests {
 
     void play(int step) {
         armoury.play(step);
+        if (step >= 365 && step <= 407) portable.play(step - 365);
         if (step>=100) machines.play(step-100,hot);
         switch (step) {
             case 0 -> {
@@ -409,6 +412,7 @@ final class StowageInteropTests {
     void verify() {
         machines.verify();
         armoury.verify();
+        portable.verify();
         readBench(EAST,830,1000);
         var bar = new ItemStack("Ingredient_Bar_Copper");
         var chest = ItemLookup.find(world,X-4,Y,Z,NORTH);
