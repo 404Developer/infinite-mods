@@ -102,6 +102,13 @@ final class StoreChecks {
         check(Packed.read(saved).partner() == null && chest.partner() != null, "Never carry a pair link");
         check(!Cargo.automatic(new ItemStack(Packed.TAPE)) && !Cargo.automatic(new ItemStack(Packed.STRONG)), "Reserve tools");
         rejectDamaged(saved);
+        var paid = new ItemStack(ore, 1, BsonDocument.parse("{LatticeCell:{Items:[],Counts:[50],Fluids:['Water']}}"));
+        var legacy = create(Cabinet.CHEST);
+        legacy.items().setItemStackForSlot((short) 0, paid, false);
+        var recovered = Packed.read(Packed.write(legacy, new ItemStack(Cabinet.CHEST)));
+        check(recovered != null && recovered.intact() && recovered.put(paid, true) == 0
+            && paid.equals(recovered.take(1, paid::equals, false)) && recovered.contents().isEmpty()
+            && recovered.put(paid, false) == 0, "A pre-existing loaded cell can leave a tray exactly once");
     }
 
     @SuppressWarnings("deprecation")
