@@ -17,26 +17,52 @@ Install through Hytale: Infinite
    Return to your regular instance to play the published pack. Do not
    extract the .infpack or copy jars into the regular game's Mods folder.
 
+Check the workshop menus in your test world
+
+Use the same preview build on every machine. The Lattice archive includes
+STOWAGE-TEST.md with powered bus, cell and crafting checks. Use a separate
+world with saving and simulation enabled for the machines and restart tests.
+
+* Open a native dropdown, a Circuitry machine, Kinetic Motor Speed and a
+  Glyph screen. Look for missing buttons, red crosses and unreadable text.
+  In the eight-mod build, check the Lattice terminal navigation icons too.
+* Check an equipped Glyph Rover with attachments and a painted trim.
+  Compare the held item with the placed block. Both should show the same
+  colours and equipment.
+* After joining, search the current Hytale client log for
+  "Texture atlas rejected image" and "Texture width/height must be a
+  multiple of 32". Expect zero matches for this pack. Include the affected
+  asset paths and a screenshot with any report. Remove account details,
+  server addresses and credentials before sharing any logs.
+
 Creative hub | quick check
 
-In Crossroads, put a Field Pack in the first hotbar slot and a stack of
-eight empty Field Chests in the second. Open the pack with Secondary.
+In Crossroads, put a Field Pack in the first hotbar slot, eight empty
+Field Chests in the second and Pickup in the third. Open the pack with
+Secondary.
 Look for 27 cargo slots, nine list slots and one fitting socket. Right-click
 the chests once. One should move into the pack and seven should remain.
 Open Fittings. The empty socket should explain how to install a fitting.
 There should be no empty buttons or paging arrows. Choose Back and Close.
-Press I to reopen the pack. The split should still be one and seven.
-Close the pack. L should ask you to install a fitting and Y should ask
-for a Tool Selector. Check your saved bindings in Controls if needed.
+Open it again with Secondary. The split should still be one and seven.
+In Fittings click Pickup in the inventory to install it, then close.
+In Adventure, press L to pause Pickup. Equip the pack in the Chest slot,
+select the seven chests and press I to open the worn pack. Check the
+fitting says Paused. Click the chests in Fittings to copy an exact sample.
+Choose Enable. The sample should appear and all seven chests should remain.
+Close the pack and press Y. It should ask for a Tool Selector. Give each
+key a deliberate press and check Controls if a quick tap is missed.
 
 Leave simulation off in Crossroads. This hub does not save players.
 Use a separate workshop world that saves players for restart tests.
 
 Dedicated test server only
 
-Use the companion ZIP from the same build in a new server directory. Check
+Use the same preview name ending in .zip instead of .infpack. For example,
+pair Infinite-Stowage-Lattice-playtest.infpack with
+Infinite-Stowage-Lattice-playtest.zip from the same build. Check
 SHA256SUMS.txt against the extracted Mods folder and copy that complete set
-into the stopped server's mods folder. Use matching 0.8.3 server and assets.
+into the stopped server's mods folder. Use a new test directory with matching 0.8.3 server and assets.
 Keep validation enabled and never use an existing world for the trial.
 
 Two players | quick check before the longer workshop
@@ -217,8 +243,9 @@ Check the physical displays in Adventure mode
   it after restarting and release on an empty three-by-three patch. Check
   the original animal returns once and the pack remains usable.
 
-Record the .infpack filename, active mods, actions and counts before and after any
-problem. Include the server log and a screenshot of the screen if possible.
+Record the preview version, .infpack filename, active mods, game mode and
+counts before and after any problem. Attach a screenshot and the relevant
+redacted lines of the client and server logs if possible.
 
 Guide https://github.com/404Developer/infinite-docs/blob/feature/stowage/Stowage.md
 Source https://github.com/404Developer/infinite-mods/tree/feature/stowage

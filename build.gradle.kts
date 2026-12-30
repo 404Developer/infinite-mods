@@ -68,7 +68,7 @@ val playtestChecksums = tasks.register("stowagePlaytestChecksums") {
             "formatVersion" to 1,
             "id" to if (previewLattice) "hytale-infinite-stowage-lattice" else "hytale-infinite-stowage",
             "name" to if (previewLattice) "Hytale: Infinite - Stowage + Lattice" else "Hytale: Infinite - Stowage",
-            "version" to "0.0.10-stowage.3",
+            "version" to "0.0.10-stowage.4",
             "summary" to "Unreleased workshop preview. Start a fresh world in this instance.",
             "authors" to listOf("Hytale: Infinite team"),
             "branding" to mapOf("icon" to "branding/icon.png", "accent" to "#36d6cb", "accentAlt" to "#f0bb5c"),
@@ -96,7 +96,7 @@ fun Zip.playtestFiles() {
 
 val playtestServer = tasks.register<Zip>("stowageServerZip") {
     playtestFiles()
-    archiveFileName.set("Infinite-Stowage-playtest.zip")
+    archiveFileName.set("$previewBase.zip")
     from(previewSums)
     from(modJars) { into("Mods") }
 }
@@ -176,6 +176,10 @@ tasks.register("checkUiTranslations") {
 tasks.register("checkItemVisuals") {
     group = "infinite"
     description = "Checks carried models, textures and icons for every item."
+    dependsOn(releaseProjects.map { "${it.path}:processResources" })
+    val heldImages = releaseProjects.map { project ->
+        project.fileTree(project.layout.buildDirectory.dir("resources/main/Common/Items")) { include("**/*.png") }
+    }
     val roots = releaseProjects.map { it.file("src/main/resources") }
     doLast {
         val problems = mutableListOf<String>()
@@ -270,6 +274,15 @@ tasks.register("checkItemVisuals") {
                 count++
             }
         }
+        // Include generated item appearances, even if the base item uses a different texture.
+        heldImages.forEach { images ->
+            images.forEach { png ->
+                val (w, h) = pngSize(png)
+                if (w < 32 || h < 32 || w % 32 != 0 || h % 32 != 0) {
+                    problems += "${png.relativeTo(rootDir)} is ${w}x$h and needs whole 32-pixel tiles"
+                }
+            }
+        }
         check(count > 0) { "No item definitions found" }
         check(problems.isEmpty()) { problems.joinToString("\n") }
         logger.lifecycle("Checked carried visuals for $count items")
@@ -283,8 +296,9 @@ fun pngSize(png: File): Pair<Int, Int> {
 }
 
 // The client packs the whole family's UI together with its own, including hidden frames.
-// At 86 million pixels it dropped images, including stock controls. Reserve room for
-// other mods and packing gaps. This is our working budget, not a client limit.
+// 0.8.3 rejected 1,616 images at 66.8M mod pixels, including native controls
+// and every Lattice button. Allow for native art, packing gaps and other mods.
+// This is a family budget. Only a client log can establish a successful upload.
 tasks.register("checkUiAtlas") {
     group = "infinite"
     description = "Checks the combined pixel area of the mods' menu images."
@@ -295,7 +309,7 @@ tasks.register("checkUiAtlas") {
     }
     inputs.files(images)
     doLast {
-        val budget = 64L * 1024 * 1024
+        val budget = 24L * 1024 * 1024
         val files = images.flatMap { it.files }
         val pixels = files.sumOf { file ->
             val (width, height) = pngSize(file)

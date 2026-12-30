@@ -1,5 +1,7 @@
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
 
 plugins {
     id("infinite.mod")
@@ -49,17 +51,23 @@ tasks.named<Jar>("jar") {
 
 // Check the same index the interpreter reads, including programs for optional devices.
 tasks.processResources {
-    // Item appearances require item or character paths, even with identical block UVs.
-    from("src/main/resources/Common/Blocks/Infinite/Glyph/Equipment") {
-        include("*.png")
-        into("Common/Items/Infinite/Glyph/Rigs")
-    }
     doLast {
         // Assemble the held models from the same 63 interchangeable parts as the
         // frame. Keep the hundreds of derived combinations out of source control.
         val parts = destinationDir.resolve("Common/Characters/Infinite/Glyph/Rigs")
         val models = destinationDir.resolve("Common/Items/Infinite/Glyph/Rigs")
         models.mkdirs()
+        // The held rig shares its block UVs, but its item atlas requires whole
+        // 32-pixel tiles. Extend only the transparent right and bottom margins.
+        destinationDir.resolve("Common/Blocks/Infinite/Glyph/Equipment").listFiles()
+            .orEmpty().filter { it.extension == "png" }.forEach { source ->
+                val enamel = requireNotNull(ImageIO.read(source)) { "Invalid rig texture $source" }
+                val w = enamel.width
+                val h = enamel.height
+                val tile = BufferedImage((w + 31) / 32 * 32, (h + 31) / 32 * 32, BufferedImage.TYPE_INT_ARGB)
+                tile.setRGB(0, 0, w, h, enamel.getRGB(0, 0, w, h, null, 0, w), 0, w)
+                check(ImageIO.write(tile, "png", models.resolve(source.name))) { "Could not pad $source" }
+            }
         for (kind in listOf("Rover", "Orchard_Rover", "Gilded_Rover")) {
             fun children(part: String): String {
                 val doc = JsonSlurper().parse(parts.resolve("${kind}_$part.blockymodel")) as Map<*, *>

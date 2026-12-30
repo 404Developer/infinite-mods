@@ -3,6 +3,7 @@
 
 import infinite.gradle.GenerateManifest
 import infinite.gradle.InfiniteModExtension
+import infinite.gradle.PackMenuTextures
 
 plugins {
     `java-library`
@@ -44,8 +45,21 @@ val generateManifest = tasks.register<GenerateManifest>("generateManifest") {
     outputDir = layout.buildDirectory.dir("generated/manifest")
 }
 
+// All mods and native controls share a client atlas. Keep high detail @2x sprites
+// at their original density and ship pixel-doubled panels at their logical size.
+val menuDir = "Common/UI/Custom/Pages/Infinite"
+val packMenuTextures = tasks.register<PackMenuTextures>("packMenuTextures") {
+    images.from(fileTree("src/main/resources") { include("$menuDir/**/*.png") })
+    outputDir.set(layout.buildDirectory.dir("generated/menuTextures"))
+}
+
 sourceSets.named("main") {
     resources.srcDir(generateManifest.map { it.outputDir })
+    resources.exclude("$menuDir/**/*@2x.png")
+}
+
+tasks.processResources {
+    from(packMenuTextures) { duplicatesStrategy = DuplicatesStrategy.FAIL }
 }
 
 tasks.named<Jar>("jar") {

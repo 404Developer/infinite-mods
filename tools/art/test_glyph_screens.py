@@ -1,4 +1,5 @@
 """Read the exported game assets. A valid PNG can still wash out every colour."""
+from io import BytesIO
 import json
 import unittest
 import zipfile
@@ -354,6 +355,16 @@ class RoverTest(unittest.TestCase):
             def read(path):
                 return json.loads(jar.read(path))
             folder="Items/Infinite/Glyph/Rigs/"
+            skins={f for f in paths if f.startswith("Common/"+folder) and f.endswith(".png")}
+            self.assertEqual(len(skins),3*17*3)
+            for name in sorted(skins):
+                block="Common/Blocks/Infinite/Glyph/Equipment/"+name.split("/")[-1]
+                with self.subTest(texture=name), Image.open(BytesIO(jar.read(name))) as held, Image.open(BytesIO(jar.read(block))) as placed:
+                    w,h=placed.size
+                    self.assertEqual(held.size,((w+31)//32*32,(h+31)//32*32))
+                    self.assertEqual(held.crop((0,0,w,h)).convert("RGBA").tobytes(),placed.convert("RGBA").tobytes())
+                    self.assertIsNone(held.crop((w,0,held.width,h)).getchannel("A").getbbox())
+                    self.assertIsNone(held.crop((0,h,held.width,held.height)).getchannel("A").getbbox())
             hardware={f for f in paths if f.startswith("Common/"+folder) and f.endswith(".blockymodel")}
             used=set()
             for name in ("Rover","Quarry_Rover","Orchard_Rover","Gilded_Rover"):
