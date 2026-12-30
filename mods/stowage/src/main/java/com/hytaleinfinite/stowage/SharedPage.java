@@ -137,7 +137,7 @@ public final class SharedPage extends BlockScreen {
         page = Math.clamp(page, 0, pages - 1);
         view.text("#Title", echo ? "Echo Drawer" : "Shared " + kind.substring(8).replace('_', ' '));
         var seat = Channels.Ticket.read(token);
-        view.text("#Status", shown == null ? token == null ? "Unlinked" : "Offline or retired" :
+        view.text("#Status", shown == null ? token == null ? "Unlinked" : Channels.held(token) ? "Needs backup recovery" : "Offline or retired" :
             (shown.primary(seat) ? "Primary" : "View") + "    /    " + shown.seats().size() + " linked");
         view.text("#Code", shown == null ? "No active channel" :
             (echo ? "Frequency " : "Channel ") + shown.id().toString().substring(0, 8));

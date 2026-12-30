@@ -52,6 +52,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.io.ProtocolVersion;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
+import com.hypixel.hytale.server.core.io.adapter.PacketFilter;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
@@ -216,8 +217,16 @@ final class PretendPlayer {
     private boolean keepsUp;
     private int confirmed;
 
+    private PacketFilter outbound;
+
+    /** A later session for the same UUID must be the only one acknowledging its packets. */
+    void disconnect() {
+        PacketAdapters.deregisterOutbound(outbound);
+        Universe.get().removePlayer(ref());
+    }
+
     void join() {
-        PacketAdapters.registerOutbound((PlayerPacketWatcher) (player, packet) -> {
+        outbound = PacketAdapters.registerOutbound((PlayerPacketWatcher) (player, packet) -> {
             if (player.getUuid().equals(id)) {
                 receive(packet);
             }

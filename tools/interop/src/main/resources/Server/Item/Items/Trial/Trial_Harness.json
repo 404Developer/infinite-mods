@@ -1,0 +1,20 @@
+{
+  "TranslationProperties": {
+    "Name": "trial.items.Trial_Harness.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Trial_Harness.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Trial/Harness.blockymodel",
+  "Texture": "Items/Trial/Harness.png",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "MaxDurability": 120,
+  "Armor": {
+    "ArmorSlot": "Chest",
+    "BaseDamageResistance": 0
+  }
+}

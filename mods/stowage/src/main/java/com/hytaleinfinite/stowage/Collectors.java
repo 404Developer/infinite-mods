@@ -61,7 +61,8 @@ final class Collectors {
     }
 
     private static void portable(World world, ReturnTrip.Slot slot, Vector3d at, UUID player, PlacedPack placed, long pos) {
-        if (Pack.hasService(slot.get()) && (placed == null || placed.live(world, pos, null, null))) PackPorts.service(slot);
+        if (Pack.hasService(slot.get()) && (placed == null || placed.live(world, pos, null, null)))
+            PackPorts.service(slot, () -> placed == null || placed.live(world, pos, null, null));
         var before = slot.get();
         if (!Pack.hasCollector(before, placed != null)) return;
         var bag = Pack.read(before);

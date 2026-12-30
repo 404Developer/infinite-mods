@@ -30,6 +30,13 @@ Checked items are implemented. Playtesting helps decide what comes next.
 - [x] **Personal services** with conditional food and potions, portable repairs, smithing,
   Rootstock experience exchange and private one or twelve-reel playback.
 - [x] Run the workshop and restart trials with matching Hytale 0.8.3 server and assets.
+- [x] Check every native Workbench bill in Adventure, including short payment and a loaded input.
+- [x] Load a 256-drawer wall at the maximum paid range, reject a competing edit and reopen it.
+- [x] Guard interrupted [shared inventory saves](../mods/stowage/NETWORKS.md#interrupted-shared-saves)
+  and test the same balance through 64 handles with eight concurrent writers.
+- [x] Exercise all 2,575 drawer capacity layouts and full partner destinations across reload.
+- [x] Cover [worn, placed and dropped equipment](../mods/stowage/PERSONAL.md) in server trials,
+  including interrupted creature moves, a reconnect and checks of 512 eligible scouts.
 - [ ] Verify controls, labels, open screens, reconnects and dropped packs with real clients.
 - [ ] Complete the [Lattice trials](stowage/compatibility.md#digital-storage-trials) for crafting, access changes and mixed traffic.
 - [x] **Infinite supply** for an authorised player with a server-issued fitting and a paid seed.

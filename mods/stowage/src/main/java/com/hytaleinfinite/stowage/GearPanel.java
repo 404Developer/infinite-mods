@@ -69,9 +69,10 @@ final class GearPanel {
             view.text("#RigGauge", unit.amount());
             view.text("#RigUnitFlowText", "Flow   /   " + unit.mode());
             view.text("#RigUnitSideText", unit.face());
-            view.text("#RigUnitAutoText", unit.automatic ? "Cargo slot 1    /    Automatic" : "Cargo slot 1    /    Manual");
-            view.text("#RigUnitHint", !unit.tank() ? "Click cargo to charge an item."
-                : unit.automatic && unit.flow != 1 && unit.flow != 2 ? "Pick Input or Output for auto service." : "Click a bucket or canister in cargo.");
+            view.text("#RigUnitAutoText", "Cargo slot " + (unit.slot + 1) + (unit.automatic ? "    /    Automatic" : "    /    Manual"));
+            view.text("#RigUnitHint", unit.automatic && unit.flow == 3 ? "Flow is off. Auto service is paused."
+                : unit.tank() && unit.automatic && unit.flow != 1 && unit.flow != 2 ? "Pick Input or Output for auto service."
+                : "Click an item. Right-click cargo to set slot.");
         }
         view.visible("#RigOrder", type == Fitting.NEST);
         view.visible("#RigName", pack && !settings);

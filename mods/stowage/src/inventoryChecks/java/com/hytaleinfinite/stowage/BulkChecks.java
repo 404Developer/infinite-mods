@@ -18,6 +18,7 @@ final class BulkChecks {
     static void run(String ore, String torch) {
         compact();
         capacity(ore);
+        RackMatrixChecks.run(ore);
         utility(ore);
         armoury();
         var supply = new ItemStack(ore, 64);

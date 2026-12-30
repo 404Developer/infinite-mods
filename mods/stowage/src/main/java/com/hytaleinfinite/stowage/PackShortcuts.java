@@ -84,7 +84,9 @@ final class PackShortcuts {
             };
         }
         var hand = carry.hand().get();
-        double best = usable(hand) ? rating.applyAsDouble(hand) : 0;
+        var rule = Fitting.TOOL.active(bag.sockets());
+        if (rule == null) return "";
+        double best = usable(hand) && rule.matches(hand, bag.items()) ? rating.applyAsDouble(hand) : 0;
         short choice = -1;
         for (short i = 0; i < bag.items().getCapacity(); i++) {
             var stack = bag.items().getItemStack(i);

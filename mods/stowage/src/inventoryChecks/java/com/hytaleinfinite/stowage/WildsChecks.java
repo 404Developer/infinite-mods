@@ -78,6 +78,27 @@ final class WildsChecks {
         check(restored.apply(0,another) && another.protectedSlot(30) && another.targets().getItemStack((short)0).equals(rock)
             && another.sockets().isEmpty() && another.items().isEmpty(), "Only copy targets and guards");
         archive(mark);
+        discovery();
+    }
+
+    private static void discovery() {
+        int scouts = 0, stashes = 0;
+        for (int bits = 0; bits < 128; bits++) {
+            var id = new UUID(0, bits);
+            if (WildsLoot.scout(id, "Trork_Unarmed")) scouts++;
+            check(!WildsLoot.scout(id,"Chicken"), "No equipped drop on ineligible roles");
+        }
+        check(scouts == 1, "Exactly one of 128 possible low hash values selects a scout");
+        // Deterministic spread across world seeds, signs and coordinates, without selecting winners.
+        var samples = new java.util.Random(8961425);
+        for (int i = 0; i < 131072; i++) {
+            long seed = samples.nextLong();
+            int x = samples.nextInt(), z = samples.nextInt();
+            if (WildsLoot.stash(seed,x,150,z,"Zone1_Goblin_Tier3")) stashes++;
+            if (WildsLoot.stash(seed,x,150,z,"Furniture_Chest"))
+                throw new AssertionError("Stash selected an unlisted table");
+        }
+        check(stashes > 3700 && stashes < 4500, "One in 32 stash distribution / " + stashes);
     }
 
     private static void archive(WildsMark mark) {

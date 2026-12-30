@@ -28,6 +28,10 @@ def generate():
         "Pearl": pearl(0, 16),
         "Bundle": [piece for x in (-6, 6) for y in (10, 22) for piece in pearl(x, y)]
                   + [p("Strap", 0, 16, 0, 2, 26, 14, BRASS)],
+        "Harness": [p("Yoke", 0, 23, 0, 18, 4, 8, DARK), p("Keel", 0, 14, 0, 6, 14, 8, TEAL),
+                    p("Plate", 0, 14, 0, 14, 6, 10, BRASS), p("Inlay", 0, 14, 0, 8, 2, 12, PLUM)],
+        "Satchel": [p("Body", 0, 13, 0, 18, 14, 8, DARK), p("Flap", 0, 17, 3, 20, 8, 6, TEAL),
+                    p("Button", 0, 14, 7, 4, 4, 2, BRASS), p("Strap", 0, 22, 0, 14, 4, 2, LINEN)],
         "Bag": [p("Pouch", 0, 14, 0, 16, 16, 14, PLUM), p("Collar", 0, 22, 0, 12, 2, 12, BRASS),
                 p("Neck", 0, 25, 0, 10, 4, 10, TEAL)],
     }
@@ -36,13 +40,13 @@ def generate():
         key = f"Trial_{name}"
         path = f"Items/Trial/{name}"
         icon = f"Icons/ItemsGenerated/{key}.png"
-        if name == "Bag":
+        if name in ("Bag", "Harness"):
             pouch = Node("PouchMount", (0, -16, -17), rot=quat("y", 180), children=geometry)
             model = Model([Node("Chest", (0, 16, 6), children=[pouch])], fmt="character")
         else:
             model = Model(geometry)
         model.pack()
-        write_json(COMMON / (path + ".blockymodel"), encode(model) if name == "Bag" else model.to_json())
+        write_json(COMMON / (path + ".blockymodel"), encode(model) if name in ("Bag", "Harness") else model.to_json())
         h, w = model.texture.shape[:2]
         save_png(np.pad(model.texture, ((0, -h % 32), (0, -w % 32), (0, 0))), COMMON / (path + ".png"))
         save_png(render_icon(model, yaw=-27, pitch=21), COMMON / icon)
@@ -59,6 +63,10 @@ def generate():
             item.update(Model=path+".blockymodel", Texture=path+".png")
         if name == "Bag":
             item["Tags"] = dict(Infinite=["PortableStorage"], Type=["Armor"])
+            item["Armor"] = dict(ArmorSlot="Chest", BaseDamageResistance=0)
+        if name == "Harness":
+            item["Tags"] = dict(Type=["Armor"])
+            item["MaxDurability"] = 120
             item["Armor"] = dict(ArmorSlot="Chest", BaseDamageResistance=0)
         if name in ("Pearl", "Bundle"):
             item["Tags"] = dict(Trial=["Pearlescent"])

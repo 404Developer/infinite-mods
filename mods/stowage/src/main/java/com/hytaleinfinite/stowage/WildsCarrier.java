@@ -161,6 +161,30 @@ final class WildsCarrier {
         return WildsSite.vacant(w, p.x-1, p.y, p.z-1, 3, 3, 3);
     }
 
+    /**
+     * A server may stop between restoring the native holder and retiring its receipt.
+     * Only the live, targeted original proves an ambiguous claim safe to retire. An
+     * unloaded animal, a matching species or an empty release site proves nothing.
+     */
+    private static boolean witnessed(Carry carry, Slot slot, ItemStack shell, Pack bag, WildsMark mark) {
+        var player = carry.player();
+        var world = carry.world();
+        var original = world.getEntityStore().getRefFromUUID(mark.serial());
+        if (original == null || !original.isValid() || !original.equals(aim(player))) return false;
+        var store = original.getStore();
+        var body = store.getComponent(original, TransformComponent.getComponentType());
+        var npc = store.getComponent(original, NPCComponent.getComponentType());
+        if (npc == null || !mark.occupant().equals(npc.getRoleName()) || body == null) return false;
+        var pos = new Vector3d(body.getPosition());
+        var module = bag.sockets().getItemStack(Fitting.CARRIER.index(bag.sockets()));
+        long at = pack((int)Math.floor(pos.x), (int)Math.floor(pos.y), (int)Math.floor(pos.z));
+        return pos.isFinite() && WildsSite.permits(carry, at, Kind.USE, module, mark.occupant())
+            && current(carry, slot, shell) && Wilds.operator(player) && original.isValid()
+            && original.equals(world.getEntityStore().getRefFromUUID(mark.serial())) && original.equals(aim(player))
+            && store.getComponent(original, NPCComponent.getComponentType()) == npc && mark.occupant().equals(npc.getRoleName())
+            && store.getComponent(original, TransformComponent.getComponentType()) == body && pos.equals(body.getPosition());
+    }
+
     private static String release(Carry carry, Slot slot, ItemStack shell, Pack bag, WildsMark mark, boolean operator) throws IOException {
         var player = carry.player();
         var w = carry.world();
@@ -168,8 +192,17 @@ final class WildsCarrier {
         if (!mark.world().equals(w.getWorldConfig().getUuid())) return "Return to the world where the creature was caught.";
         var record = WildsArchive.read(mark.serial());
         var next = WildsMark.write(bag, shell, Fitting.CARRIER, null);
-        if (next == null || record == null || record.containsKey("Claimed")) return "Receipt unavailable. Ask an operator to check the archive.";
-        if (record.containsKey("Released") || !record.getString("Receipt").getValue().equals(mark.token())) {
+        if (next == null || record == null) return "Receipt unavailable. Ask an operator to check the archive.";
+        boolean same = record.getString("Receipt").getValue().equals(mark.token());
+        if (same && (record.containsKey("Claimed") || w.getEntityStore().getRefFromUUID(mark.serial()) != null && operator)) {
+            if (!operator || !witnessed(carry, slot, shell, bag, mark))
+                return "Receipt locked. An operator must target the live original at a permitted site.";
+            if (!record.containsKey("Released")) WildsArchive.spent(mark);
+            LOG.log(System.Logger.Level.INFO, "Operator " + player.getUuid() + " confirmed live carrier " + mark.serial());
+            return slot.replace(shell, next) ? "Original creature confirmed. Receipt retired."
+                : "Pack changed. The retired receipt can be cleared.";
+        }
+        if (record.containsKey("Released") || !same) {
             if (operator && slot.replace(shell, next)) {
                 LOG.log(System.Logger.Level.INFO, "Operator " + player.getUuid() + " cleared stale carrier " + mark.serial());
                 return "Retired receipt cleared. No creature created.";

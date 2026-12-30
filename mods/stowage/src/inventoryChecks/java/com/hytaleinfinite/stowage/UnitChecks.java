@@ -30,7 +30,13 @@ final class UnitChecks {
                     var saved = pack.write(original);
                     var loaded = Pack.read(saved);
                     var unit = PackUnit.of(loaded, role);
-                    check(unit != null && unit.stored == 0 && unit.advanced() == role.advanced(fitting), "Read installed unit");
+                    check(unit != null && unit.stored == 0 && unit.slot == 0 && unit.advanced() == role.advanced(fitting), "Read installed unit");
+                    unit.slot = loaded.items().getCapacity() - 1;
+                    check(unit.save(loaded) && PackUnit.of(Pack.read(loaded.write(saved)),role).slot==unit.slot,
+                        "Retain independent service selection");
+                    check(!loaded.fit(new ItemStack(role == Fitting.TANK ? Fitting.CELL.id : Fitting.TANK.id)),
+                        "Never shrink past service selection");
+                    unit.slot = 0;
                     var id = unit.id;
                     unit.stored = unit.capacity() + 1;
                     check(!unit.save(loaded), "Reject excess storage");
@@ -63,9 +69,12 @@ final class UnitChecks {
         var slot = new Slot(new SimpleItemContainer((short)1), (short)0);
         slot.container().setItemStackForSlot((short)0, bag.write(shell), false);
         check(Pack.hasService(slot.get()), "Read service flag without decoding cargo");
-        PackPorts.service(slot);
+        var before = slot.get();
+        PackPorts.service(slot, () -> false);
+        check(slot.get()==before,"Revoked access spends nothing");
+        PackPorts.service(slot, () -> true);
         var first = slot.get();
-        PackPorts.service(slot);
+        PackPorts.service(slot, () -> true);
         var filled = Pack.read(slot.get());
         check(first == slot.get() && PackUnit.of(filled, Fitting.TANK).stored == 1000
             && LiquidMeasure.BUCKET.equals(filled.items().getItemStack((short)0).getItemId()), "Drain one bucket, never oscillate");
@@ -74,6 +83,7 @@ final class UnitChecks {
         var target = PackPorts.charger(higher);
         check(target != null && target.capacity() == 100_000 && target.accepts(Long.MAX_VALUE) == 1024, "Shared charger respects intake rate");
         var charged = target.add(900);
+        interrupted(charged, sample);
         var working = Pack.read(charged);
         var cell = PackUnit.of(working, Fitting.CELL);
         check(cell.stored == 900 && PackUnit.of(working, Fitting.TANK).stored == 1000, "Charge retains liquid");
@@ -95,5 +105,38 @@ final class UnitChecks {
         var full = PackUnit.of(working, Fitting.TANK);
         check(full.service(working, (short)0, false) && full.stored == 0 && full.liquid.isEmpty()
             && LiquidMeasure.WATER.equals(working.items().getItemStack((short)0).getItemId()), "Return exactly one water bucket");
+    }
+
+    private static void interrupted(ItemStack charged, ItemStack replacement) {
+        var hot = new SimpleItemContainer((short) 2);
+        var pockets = new SimpleItemContainer((short) 3);
+        var carry = new Carry(null, null, hot, pockets, (short) 0, null);
+        var source = new Slot(pockets, (short) 0);
+        var owner = carry.hand();
+        hot.setItemStackForSlot((short) 0, charged, false);
+        var shell = owner.get();
+        var bucket = new ItemStack(LiquidMeasure.BUCKET);
+        for (int mode = 0; mode < 4; mode++) {
+            final int attempt = mode;
+            pockets.clear();
+            pockets.setItemStackForSlot((short) 0, bucket, false);
+            var view = Pack.read(shell);
+            var unit = PackUnit.of(view, Fitting.TANK);
+            boolean sent = unit.direct(carry, owner, shell, view, source, source.get(), () -> {
+                if (attempt == 0) return false;
+                if (!ItemStack.isEmpty(source.get())) return true;
+                if (attempt >= 2) pockets.setItemStackForSlot((short) 0, replacement, false);
+                return attempt == 3;
+            });
+            var saved = Pack.read(owner.get());
+            check(sent == (mode == 3) && PackUnit.of(saved, Fitting.TANK).stored == (sent ? 0 : 1000)
+                && PackUnit.of(saved, Fitting.CELL).stored == 900, "Direct exchange settles exactly once " + mode);
+            check(sent || owner.get() == shell, "Refusal keeps the original shell");
+            check((mode < 2 ? bucket : replacement).equals(source.get()), "Respect new occupant of the service slot");
+            var returned = pockets.getItemStack((short) 1);
+            check((mode < 2 ? ItemStack.isEmpty(returned) : (sent ? new ItemStack(LiquidMeasure.WATER) : bucket).equals(returned))
+                && ItemStack.isEmpty(pockets.getItemStack((short) 2)) && ItemStack.isEmpty(hot.getItemStack((short) 1)),
+                "Recover only the original or the paid replacement " + mode);
+        }
     }
 }

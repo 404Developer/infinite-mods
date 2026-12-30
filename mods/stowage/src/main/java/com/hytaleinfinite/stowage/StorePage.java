@@ -364,6 +364,11 @@ public final class StorePage extends BlockScreen {
                 if (PackUnit.role(role)) {
                     var unit = PackUnit.of(bag, role);
                     if (unit == null) notice = "Enable this fitting first.";
+                    else if (right) {
+                        if (bag.protectedSlot(source)) { notice = "Unprotect the slot first."; return; }
+                        unit.slot = source;
+                        if (unit.save(bag)) save(bag, "Service slot " + (source + 1) + " selected.");
+                    }
                     else if (unit.service(bag, source, false)) save(bag, unit.amount());
                     else notice = "Select one compatible item in an unprotected cargo slot.";
                     return;
@@ -385,7 +390,18 @@ public final class StorePage extends BlockScreen {
                     shell = held.get();
                     notice = "Fitting installed.";
                 }
-            } else if (!ItemStack.isEmpty(item)) configure(bag, "Sample", item, index);
+            } else if (!ItemStack.isEmpty(item)) {
+                var role = Fitting.type(bag.sockets().getItemStack(gear.selected));
+                if (!"Cargo".equals(grid) && PackUnit.role(role)) {
+                    var unit = PackUnit.of(bag, role);
+                    var source = new ReturnTrip.Slot("Belt".equals(grid) ? carry.bar() : carry.pockets(), (short) index);
+                    if (unit == null) notice = "Enable this fitting first.";
+                    else if (unit.direct(carry, held, shell, bag, source, item, this::isThere)) {
+                        shell = held.get();
+                        notice = unit.amount();
+                    } else notice = "Check the item, available space and permission.";
+                } else configure(bag, "Sample", item, index);
+            }
             return;
         }
         if (held == null && wall.root.controller()) return;

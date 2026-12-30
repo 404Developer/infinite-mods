@@ -152,7 +152,7 @@ public final class Pack {
             for (var module : Containers.stacks(pack.sockets)) {
                 if (!fitting(module) || !FittingProviders.current(module,FittingProviders.Host.PACK)
                         || !installed.add(Fitting.type(module)) || !WildsMark.valid(module, pack.id, nested)
-                        || PackUnit.role(Fitting.type(module)) && FittingRule.read(module).unit == null) return null;
+                        || PackUnit.role(Fitting.type(module)) && !serviceFits(module, capacity)) return null;
             }
             var listed = new HashSet<ItemStack>();
             for (var target : Containers.stacks(pack.targets)) {
@@ -346,10 +346,17 @@ public final class Pack {
         return false;
     }
 
-    /** Trade whole rows for equipment. Never silently shift protected or occupied slots. */
+    private static boolean serviceFits(ItemStack module, int capacity) {
+        var rule = FittingRule.read(module);
+        return rule != null && rule.unit != null && rule.unit.slot < capacity;
+    }
+
+    /** Trade whole rows for equipment. Never silently shift protected, occupied or selected service slots. */
     private boolean resize(int capacity) {
         if (capacity == items.getCapacity()) return true;
         if (capacity <= 0 || capacity > SLOTS[grade]) return false;
+        if (capacity < items.getCapacity()) for (var module : Containers.stacks(sockets))
+            if (PackUnit.role(Fitting.type(module)) && !serviceFits(module, capacity)) return false;
         for (int i = capacity; i < items.getCapacity(); i++) {
             if (protectedSlot(i) || !ItemStack.isEmpty(items.getItemStack((short) i))) return false;
         }

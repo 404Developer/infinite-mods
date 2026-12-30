@@ -20,13 +20,14 @@ final class PackUnit {
         .append(new KeyedCodec<>("Side", Codec.INTEGER), (u,v) -> u.side = v, u -> u.side).add()
         .append(new KeyedCodec<>("Flow", Codec.INTEGER), (u,v) -> u.flow = v, u -> u.flow).add()
         .append(new KeyedCodec<>("Automatic", Codec.BOOLEAN), (u,v) -> u.automatic = v, u -> u.automatic).add()
+        .append(new KeyedCodec<>("ServiceSlot", Codec.INTEGER), (u,v) -> u.slot = v, u -> u.slot == 0 ? null : u.slot).add()
         .build();
 
     UUID id = UUID.randomUUID();
     private String kind = "";
     long stored;
     String liquid = "";
-    int side = -1, flow;
+    int side = -1, flow, slot;
     boolean automatic;
 
     static boolean role(Fitting type) { return type == Fitting.CELL || type == Fitting.TANK; }
@@ -50,6 +51,8 @@ final class PackUnit {
         if (rule.unit == null) rule.unit = new PackUnit();
         rule.unit.kind = fitting.getItemId();
         rule.unit.id = UUID.randomUUID();
+        rule.unit.slot = 0;
+        rule.unit.automatic = false;
         return rule.write(fitting);
     }
 
@@ -72,7 +75,7 @@ final class PackUnit {
     }
 
     boolean valid(ItemStack item) {
-        return item.getItemId().equals(kind) && role(Fitting.type(item)) && id != null && side >= -1
+        return item.getItemId().equals(kind) && role(Fitting.type(item)) && id != null && side >= -1 && slot >= 0 && slot < Short.MAX_VALUE
             && side < Direction.ALL.length && flow >= 0 && flow <= 3 && stored >= 0 && stored <= capacity()
             && (tank() && stored > 0 ? fluid(liquid) : liquid.isEmpty());
     }
@@ -130,9 +133,27 @@ final class PackUnit {
     boolean service(Pack pack, short index, boolean auto) {
         if (index < 0 || index >= pack.items().getCapacity() || pack.protectedSlot(index)) return false;
         var stack = pack.items().getItemStack(index);
+        if (ItemStack.isEmpty(stack) || pack.units(index) != 1 || auto && (flow == 3 || !pack.output(stack))) return false;
         var next = service(stack, auto);
-        if (next == null || !save(pack)) return false;
+        if (next == null || auto && !pack.input(next) || !save(pack)) return false;
         pack.items().setItemStackForSlot(index, next, false);
         return true;
+    }
+
+    /** Resolve the provider before paying, then take the one original item out of circulation.
+     * A listener may change the pack, revoke access or refill the source slot at either write. */
+    boolean direct(Carry carry, ReturnTrip.Slot owner, ItemStack shell, Pack bag,
+                   ReturnTrip.Slot source, ItemStack item, java.util.function.BooleanSupplier current) {
+        if (owner.equals(source) || source.get() != item || owner.get() != shell) return false;
+        var next = service(item, false);
+        if (next == null || !save(bag)) return false;
+        var changed = bag.write(shell);
+        if (changed == null || !current.getAsBoolean() || owner.get() != shell || source.get() != item
+                || !source.container().removeItemStackFromSlot(source.index(), item, 1, true, true).succeeded()) return false;
+        boolean paid = current.getAsBoolean() && owner.replace(shell, changed);
+        var returned = paid ? next : item;
+        if (!ItemStack.isEmpty(source.get())
+                || !source.container().addItemStackToSlot(source.index(), returned, true, true).succeeded()) carry.recover(returned);
+        return paid;
     }
 }

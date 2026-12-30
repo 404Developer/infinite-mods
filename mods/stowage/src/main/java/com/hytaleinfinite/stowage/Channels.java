@@ -7,11 +7,8 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.item.Containers;
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -37,8 +34,11 @@ final class Channels {
     static final KeyedCodec<String> SEAT = new KeyedCodec<>("StowageSeat", Codec.STRING);
     static final KeyedCodec<String> CODE = new KeyedCodec<>("StowageChannel", Codec.STRING);
     private static final BsonDocumentCodec BSON = new BsonDocumentCodec();
-    private static final System.Logger LOG = System.getLogger(Channels.class.getName());
+    @FunctionalInterface
+    interface Reporter { void log(System.Logger.Level level, String message, Throwable error); }
+    private static Reporter report;
     private static Path file;
+    private static ChannelSession session;
     private static boolean writing, fault;
     private static Map<UUID, BsonDocument> records;
     private static final Map<UUID, Balance> active = new HashMap<>();
@@ -47,19 +47,42 @@ final class Channels {
         ItemMetadataValidation.registerCodec(SEAT);
         ItemMetadataValidation.registerCodec(CODE);
         open(plugin.getDataDirectory().resolve("Channels.bson"));
+        com.hytaleinfinite.api.Registrations.undo(Channels::close);
     }
 
     // Defer decoding until item and block assets are available. Never replace damaged data with a new bank.
-    static synchronized void open(Path path) {
+    static void open(Path path) {
+        open(path,System.getLogger(Channels.class.getName())::log);
+    }
+
+    static synchronized void open(Path path, Reporter reporter) {
+        report = java.util.Objects.requireNonNull(reporter);
         file = path;
+        session = null;
         writing = fault = false;
         records = null;
         active.clear();
     }
+    static synchronized void close() {
+        try {
+            if (session != null && !writing && !fault) session.finish();
+        } catch (IOException | RuntimeException failure) {
+            report.log(System.Logger.Level.ERROR, "Could not end Stowage channel session. Keep the matching backup.", failure);
+        } finally {
+            open(null);
+        }
+    }
+
+    static synchronized boolean held(String token) {
+        var ticket = Ticket.read(token);
+        return ticket != null && ready() && session.held(ticket.id);
+    }
+
     private static boolean ready() {
         if (fault || writing || file == null) return false;
         if (records != null) return true;
         try {
+            session = new ChannelSession(file, report);
             var entries = new LinkedHashMap<UUID, BsonDocument>();
             if (!Files.notExists(file)) {
                 byte[] bytes = Files.readAllBytes(file);
@@ -77,7 +100,7 @@ final class Channels {
             return true;
         } catch (IOException | RuntimeException e) {
             fault = true;
-            LOG.log(System.Logger.Level.ERROR, "Cannot load Stowage channels. Preserving the original file.", e);
+            report.log(System.Logger.Level.ERROR, "Cannot load Stowage channels. Preserving the original file.", e);
             return false;
         }
     }
@@ -97,7 +120,12 @@ final class Channels {
         int capacity() { return StoreKind.ECHO.equals(kind) ? 64 : 2; }
         boolean primary(Ticket ticket) { return ticket != null && seats.getFirst().equals(ticket.seat); }
         Balance change(Cabinet next) { return new Balance(owner, kind, seats, next); }
-        Balance members(List<UUID> ids) { return new Balance(owner, kind, List.copyOf(ids), tray); }
+        Balance members(List<UUID> ids) {
+            // Revoke pending transactions even when the visible item count is unchanged.
+            var next = tray.clone();
+            next.touch();
+            return new Balance(owner, kind, List.copyOf(ids), next);
+        }
         BsonDocument encode() {
             var list = new BsonArray();
             for (var id : seats) list.add(new BsonString(id.toString()));
@@ -113,6 +141,9 @@ final class Channels {
             if (!id.equals(tray.id()) || tray.channel() || !tray.intact() || tray.spec() != schema(kind) || tray.partner() != null
                     || seats.isEmpty() || seats.size() > balance.capacity() || new HashSet<>(seats).size() != seats.size()
                     || !balance.encode().equals(raw)) throw new IllegalArgumentException("Unrecognised channel or incomplete tray");
+            // ParcelHandlers compares keys by reference. Preserve the live UUID object across
+            // decoded snapshots after verifying its value against the persisted identity.
+            tray.id = id;
             tray.shared = true;
             return balance;
         }
@@ -162,14 +193,14 @@ final class Channels {
         return ticket != null && bag != null && bag.id().equals(ticket.seat);
     }
     static synchronized Balance get(UUID id) {
-        if (id == null || !ready()) return null;
+        if (id == null || !ready() || session.held(id)) return null;
         var raw = records.get(id);
         if (raw == null) return null;
         try {
             return active.computeIfAbsent(id, key -> Balance.read(key, raw));
         } catch (RuntimeException bad) {
             fault = true;
-            LOG.log(System.Logger.Level.ERROR, "Invalid Stowage channel " + id + ". Bank locked for recovery.", bad);
+            report.log(System.Logger.Level.ERROR, "Invalid Stowage channel " + id + ". Bank locked for recovery.", bad);
             return null;
         }
     }
@@ -225,9 +256,10 @@ final class Channels {
     }
 
     static synchronized boolean replace(Cabinet before, Cabinet next) {
-        return commit(List.of(before), List.of(next), () -> true);
+        return before.shared && commit(List.of(before), List.of(next), () -> true);
     }
     static synchronized boolean commit(List<Cabinet> before, List<Cabinet> after, BooleanSupplier pay) {
+        if (before.size() != after.size()) return false;
         var changes = new LinkedHashMap<UUID, Balance>();
         for (int i = 0; i < before.size(); i++) {
             var old = before.get(i);
@@ -248,33 +280,42 @@ final class Channels {
         boolean saved = false, paid = false;
         try {
             var next = new LinkedHashMap<>(records);
+            var checked = new HashMap<UUID, Balance>();
             for (var entry : changes.entrySet()) {
                 if (entry.getValue() == null) next.remove(entry.getKey());
                 else {
                     var raw = entry.getValue().encode();
-                    Balance.read(entry.getKey(), raw);
+                    // Publish the validated snapshot. Never keep a caller-owned, mutable trial.
+                    checked.put(entry.getKey(), Balance.read(entry.getKey(), raw));
                     next.put(entry.getKey(), raw);
                 }
             }
+            session.mark(changes.keySet());
             persist(next);
             saved = true;
-            paid = pay.getAsBoolean();
+            try {
+                paid = pay.getAsBoolean();
+            } catch (RuntimeException | Error uncertain) {
+                // A throwing inventory callback may already have paid. Keep the session marker.
+                fault = true;
+                throw uncertain;
+            }
             if (!paid) return false;
             records = next;
             changes.forEach((id, view) -> {
                 if (view == null) active.remove(id);
-                else active.put(id, view);
+                else active.put(id, checked.get(id));
             });
             return true;
         } catch (IOException | RuntimeException failed) {
-            LOG.log(System.Logger.Level.ERROR, "Stowage channel transaction failed.", failed);
+            report.log(System.Logger.Level.ERROR, "Stowage channel transaction failed.", failed);
             return false;
         } finally {
             if (saved && !paid) {
                 try { persist(records); }
                 catch (IOException | RuntimeException bad) {
                     fault = true;
-                    LOG.log(System.Logger.Level.ERROR, "Channel rollback failed. Bank locked for recovery.", bad);
+                    report.log(System.Logger.Level.ERROR, "Channel rollback failed. Bank locked for recovery.", bad);
                 }
             }
             writing = false;
@@ -282,26 +323,16 @@ final class Channels {
     }
 
     private static void persist(Map<UUID, BsonDocument> entries) throws IOException {
-        Files.createDirectories(file.getParent());
         var all = new BsonDocument();
         entries.forEach((id, raw) -> all.append(id.toString(), raw));
         var root = new BsonDocument("Version", new BsonInt32(1)).append("Channels", all);
         var data = new RawBsonDocument(root, BSON).getByteBuffer().asNIO();
-        var temp = Files.createTempFile(file.getParent(), "Stowage-", ".tmp");
-        try {
-            try (var out = FileChannel.open(temp, StandardOpenOption.WRITE)) {
-                while (data.hasRemaining()) out.write(data);
-                out.force(true);
-            }
-            Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } finally {
-            Files.deleteIfExists(temp);
-        }
+        ChannelSession.replace(file, data);
     }
     static synchronized boolean retired(String token) {
         var ticket = Ticket.read(token);
         if (ticket == null || !ready()) return false;
         var current = get(ticket.id);
-        return !fault && (current == null || !current.seats.contains(ticket.seat));
+        return !fault && !session.held(ticket.id) && (current == null || !current.seats.contains(ticket.seat));
     }
 }

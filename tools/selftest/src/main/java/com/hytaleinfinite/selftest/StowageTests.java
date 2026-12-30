@@ -88,12 +88,16 @@ public final class StowageTests extends JavaPlugin {
     private final List<Stage> extra = new ArrayList<>();
     private ProcessingTests processing;
     private StowageGlyphTests glyph;
+    private TrailTests trail;
+    private StowageInteropTests interop;
     private int roverWait;
 
     public StowageTests(JavaPluginInit init) { super(init); }
 
     @Override protected void setup() {
         getEntityStoreRegistry().registerSystem(new ColumnTests.Veto());
+        getEntityStoreRegistry().registerSystem(new TrailGear.Veto());
+        getEntityStoreRegistry().registerSystem(new TrailJourney.Interrupt());
         getEntityStoreRegistry().registerSystem(new ProcessingTests.Veto());
         getEntityStoreRegistry().registerSystem(new ProcessingTests.Rewards());
         getEventRegistry().registerGlobal(EventPriority.LAST, StartWorldEvent.class, e -> {
@@ -133,8 +137,10 @@ public final class StowageTests extends JavaPlugin {
                     else run();
                 }
                 if (resume && tick == ready + 264) {
+                    trail.verify();
                     processing.resumed();
                     if (glyph!=null) glyph.resumed();
+                    if (interop!=null) interop.resumed();
                     finish(true);
                 }
                 if (!resume && tick > ready + 4) {
@@ -156,8 +162,12 @@ public final class StowageTests extends JavaPlugin {
 
     private void schedule() {
         // Trials run in registration order with an interval for both clients to dismiss their pages.
+        var range = new NetworkRangeTests(world,a,b,this::check);
+        extra.add(new Stage("Maximum drawer radius and link limits", 285, range::play, range::verify));
+        var bench = new StowageWorkbenchTests(world,a,this::check);
+        extra.add(new Stage(bench.title(),bench.end(),bench::play,() -> {}));
         if (System.getProperty("infinite.test","").startsWith("stowageInterop")) {
-            var interop = new StowageInteropTests(world,a,this::check);
+            interop = new StowageInteropTests(world,a,this::check);
             extra.add(new Stage("Independent item, fluid and energy provider", 479, interop::play, interop::verify));
         }
         if (partner("Glyph")) {
@@ -168,6 +178,8 @@ public final class StowageTests extends JavaPlugin {
         extra.add(new Stage("Bulk workshop", 399, bulk::play, bulk::verify));
         var gear = new GearTests(world, a, this::check);
         extra.add(new Stage("Portable and store fittings", 225, gear::play, gear::verify));
+        trail = new TrailTests(world, a, partner("Circuitry"), this::check);
+        extra.add(new Stage("Trail gear and fresh worlds", 1015, trail::play, () -> {}));
         var units = new PackUnitTests(world, a, partner("Circuitry"), this::check);
         extra.add(new Stage("Pack utilities", 78, units::play, units::verify));
         var feed = new MachineFeedTests(world, a, this::check);

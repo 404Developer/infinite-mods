@@ -1193,6 +1193,11 @@ and the final change has a null `current()`. Reconnect to a replacement station.
   Use this tag on a bag with a custom save format so other mods can prevent nesting even when
   the bag is empty. It grants no access to the contents. A sealed Stowage store uses the
   same ID as an ordinary block. The helper also recognises its `StowageStore` metadata.
+  A bridge to an existing item can call `Containers.registerPortable("Vendor_Satchel")`.
+  For a dual-purpose item call `Containers.registerPortable("Vendor_Harness", "Cargo")`.
+  Only a stack with that top-level metadata key then counts as a container. Even an
+  empty value counts. Declare the rule inside `Registrations.record` and close the
+  registrations at shutdown. Each bridge can withdraw its own rule independently.
   Check the actual stack before accepting it into another portable store.
   Check the reverse path too. Check a mounted item and a picked-up machine before
   it becomes part of a carried inventory. Keep unknown item metadata intact if
