@@ -1,17 +1,39 @@
 """A single, paged block screen. All item and permission decisions live on the server."""
-import numpy as np
-from infinite_art.model import save_png
-from infinite_art import pixel as px
+
+# Texture-backed slot backgrounds can appear as missing sprites on the client.
+# Draw wells below the grids using native panels, leaving hit testing to ItemGrid.
+WELL = """@Well = Group {
+  @X = 0;
+  @Y = 0;
+  @Side = 44;
+  Anchor: (Left: @X, Top: @Y, Width: @Side, Height: @Side);
+  LayoutMode: Full;
+  Background: #916842;
+  Group { Anchor: (Left: 2, Top: 2, Right: 2, Bottom: 2); Background: #23232f; }
+  Group { Anchor: (Left: 2, Top: 1, Right: 2, Height: 1); Background: #bd9358; }
+  Group { Anchor: (Left: 2, Bottom: 2, Right: 2, Height: 2); Background: #181b25; }
+};"""
+
+
+def draw_grid(lines, name, x, y, columns, rows, step=48):
+    variable = name in {"Sockets", "RigSockets", "WildSockets", "RigSamples", "RigReviewSamples",
+                        "ReelSlots", "ServiceBill", "List"}
+    for index in range(columns * rows):
+        left = x + index % columns * step
+        top = y + index // columns * step
+        selector = f" #{name}Well{index}" if variable else ""
+        hidden = " Visible: false;" if variable else ""
+        lines.append(f'    @Well{selector} {{ @X = {left}; @Y = {top}; @Side = {step-4};{hidden} }}')
+    lines.append(f'    ItemGrid #{name} {{ Anchor: (Left: {x}, Top: {y}, Width: {columns*step-4}, Height: {rows*step-4});')
+    lines.append(f'      SlotsPerRow: {columns}; AreItemsDraggable: false; RenderEmptySlots: false;')
+    lines.append('      RenderItemQualityBackground: false; ShowScrollbar: false;')
+    lines.append(f'      Style: (SlotSize: {step-4}, SlotIconSize: {step-10}, SlotSpacing: 4);')
+    lines.append('    }')
 
 
 def layout(folder):
     folder.mkdir(parents=True, exist_ok=True)
-    patch = np.ones((44, 44, 4))
-    for pad, colour in enumerate(["#916842", "#3e2b2e", "#181b25", "#23232f"]):
-        patch[pad:44-pad, pad:44-pad, :3] = px.rgb(colour)
-    patch[1:2, 2:42, :3] = px.rgb("#bd9358")
-    save_png(patch, folder / "Stowage_Slot.png")
-    lines = ['$C = "../../Common.ui";', '', '$C.@PageOverlay {', '  LayoutMode: Middle;',
+    lines = ['$C = "../../Common.ui";', WELL, '$C.@PageOverlay {', '  LayoutMode: Middle;',
              '  Group {', '    LayoutMode: Full;', '    Anchor: (Width: 894, Height: 638);']
     write = lines.append
 
@@ -44,11 +66,7 @@ def layout(folder):
         write('    }')
 
     def grid(name, x, y, columns, rows, step=48):
-        write(f'    ItemGrid #{name} {{ {rect(x,y,columns*step-4,rows*step-4)}')
-        write(f'      SlotsPerRow: {columns}; AreItemsDraggable: false; RenderEmptySlots: true;')
-        write('      RenderItemQualityBackground: false; ShowScrollbar: false;')
-        write(f'      Style: (SlotSize: {step-4}, SlotIconSize: {step-10}, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");')
-        write('    }')
+        draw_grid(lines, name, x, y, columns, rows, step)
 
     panel(0, 0, 894, 638, "191720")
     panel(3, 3, 888, 632, "b77d3f")
@@ -91,7 +109,9 @@ def layout(folder):
     panel(478, 72, 400, 485, "211e29")
     text("SideTitle", 493, 78, 372, 32, 17, colour="ffdb89")
     text("Modules", 493, 112, 365, 28, 14, colour="7cd9d7")
+    write('    Group #ListRow { LayoutMode: Full; Visible: false;')
     grid("List", 493, 149, 9, 1, 41)
+    write('    }')
     write('    Group #Preferences { LayoutMode: Full; Visible: false;')
     write(f'    TextField #PresetName {{ {rect(493,150,244,34)} Padding: (Left: 8, Right: 8); Background: #352f40;')
     write('      Style: (FontSize: 15, TextColor: #ffefca); MaxLength: 24; }')

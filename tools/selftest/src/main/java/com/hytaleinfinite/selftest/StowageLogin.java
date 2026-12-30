@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.asset.HytaleAssetStore;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import java.lang.foreign.Arena;
 import java.util.HashSet;
@@ -20,6 +21,7 @@ import java.util.Set;
 /** Exercise the server's actual asset encoders and decoders, including the packets skipped by PretendPlayer. */
 public final class StowageLogin extends JavaPlugin {
     private boolean started;
+    private volatile int simulationSteps;
     private final Set<String> items = new HashSet<>();
     private int checks, packets, blocks, recipes;
     private long bytes;
@@ -28,15 +30,17 @@ public final class StowageLogin extends JavaPlugin {
 
     @Override protected void start() {
         WorldTicks.register(world -> {
-            if (started || !world.getName().equals("default") || !HytaleServer.get().isBooted()) return;
+            if (!world.getName().equals("default") || !HytaleServer.get().isBooted()) return;
+            if (!world.isTicking()) simulationSteps++;
+            if (started) return;
             started = true;
             // Root interactions may populate the asset registry lazily. The world tick holds
             // a read lock, so serialise on a separate thread as the login handler does.
-            Thread.ofVirtual().name("Stowage login test").start(this::verify);
+            Thread.ofVirtual().name("Stowage login test").start(() -> verify(world));
         });
     }
 
-    private void verify() {
+    private void verify(World world) {
         try {
             var assets = BlockType.getAssetMap();
             BlockCatalogue.verify(assets.getAsset("Lattice_Glass_Cable") != null, this::check, this::log);
@@ -50,9 +54,12 @@ public final class StowageLogin extends JavaPlugin {
             check(recipes > 0, "Missing recipes");
             log("Asset round trip: " + packets + " packets, " + bytes + " bytes, " + blocks
                 + " blocks, " + items.size() + " Stowage items and " + recipes + " recipes in the full catalogue");
+            new HubMenuTests(world, this::check).verify();
+            check(simulationSteps == 0, "No automation steps in a non-ticking hub");
+            log("Creative hub sent updated counts, rejected stale input and opened and closed Fittings without a simulation tick");
             log("DONE: all " + checks + " checks passed");
         } catch (Throwable failure) {
-            getLogger().atSevere().withCause(failure).log("[SelfTest] Asset round trip failed");
+            getLogger().atSevere().withCause(failure).log("[SelfTest] Login or Creative hub trial failed");
             log("DONE: checks failed after " + checks);
         } finally {
             HytaleServer.get().shutdownServer();

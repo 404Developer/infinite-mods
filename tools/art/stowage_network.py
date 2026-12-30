@@ -1,5 +1,6 @@
 """Independent original Stowage routing fittings, endpoints and survey screen."""
 from functools import partial
+from stowage_ui import WELL, draw_grid
 
 
 NODES = {
@@ -145,17 +146,14 @@ def layout(folder):
     (folder / "Stowage_Network.ui").write_text("\n".join(lines)+"\n", encoding="utf-8", newline="\n")
 
     # Shared inventory uses the same nine-column pitch as the pack and cabinet screens.
-    lines = lines[:2]
+    lines = [lines[0], WELL, lines[1]]
     lines.extend([' Group { Anchor: (Width: 866, Height: 638); Background: #b77d3f;',
                   '  Group { Anchor: (Left: 3, Right: 3, Top: 3, Bottom: 3); Background: #211e29; }',
                   '  Group { Anchor: (Left: 12, Top: 12, Width: 842, Height: 50); Background: #43283e; }',
                   '  Group { Anchor: (Left: 470, Top: 74, Width: 380, Height: 472); Background: #191a22; }'])
 
     def grid(name, top, rows):
-        lines.append(f'  ItemGrid #{name} {{ Anchor: (Left: 26, Top: {top}, Width: 428, Height: {48*rows-4}); '
-                     'SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true; '
-                     'RenderItemQualityBackground: false; ShowScrollbar: false; '
-                     'Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png"); }')
+        draw_grid(lines, name, 26, top, 9, rows)
 
     label("Title", 26, 12, 430, 50, size=20, tint="ffdb89")
     label("Status", 474, 12, 265, 50)

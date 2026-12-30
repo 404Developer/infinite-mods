@@ -8,7 +8,7 @@ See the [family workshop](PARTNERS.md) for Kinetic, Circuitry, Signals, Rootstoc
 The [add-on guide](INTEROP.md) covers independent providers, optional fittings, recipes and save recovery.
 
 For a separate test instance, run `./gradlew stowagePlaytest` from the repository root with JDK 25.
-Open **Hytale: Infinite → Modpacks → From a .infpack file…** and choose the preview from
+Open **Hytale: Infinite → Library → Browse modpacks → From a .infpack file…** and choose the preview from
 `build/stowage-test`. Select its new instance, press **Play** and start a fresh world on Hytale 0.8.3.
 Let Infinite handle the official sign-in window if it appears.
 

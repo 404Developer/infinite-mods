@@ -27,7 +27,7 @@ final class WildsPanel {
         var roll = WildsMark.on(bag, Fitting.BEDROLL);
         view.text("#SideTitle", "Field kit    /    Click a socket to toggle");
         view.text("#Modules", "Inspect    /    " + bag.id().toString().substring(0, 8));
-        view.slots("#WildSockets", Cargo.grid(bag.sockets(), 0, bag.sockets().getCapacity()));
+        StorePage.row(view, "#WildSockets", 7, Cargo.grid(bag.sockets(), 0, bag.sockets().getCapacity()));
         int total = WildsLoad.count(carry);
         view.text("#WildLoad", total + " packs    /    Limit " + WildsLoad.LIMIT + "    /    Walking speed " + WildsLoad.speed(total) + "%");
         view.text("#WildCampText", roll != null ? "Fold bedroll" : placed ? "Deploy bedroll" : "Bedroll");

@@ -3,6 +3,8 @@ package com.hytaleinfinite.api.ui;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.system.tick.RunWhenPausedSystem;
+import com.hypixel.hytale.component.system.tick.TickingSystem;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
@@ -25,6 +27,7 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
@@ -85,6 +88,7 @@ public abstract class BlockScreen extends CustomUIPage {
     private final Map<String, Object> shown = new HashMap<>();
     private final Map<String, ItemGridView> grids = new HashMap<>();
     private int ticks;
+    private boolean inputScheduled;
 
     // What's heard from its player's game, which isn't on the world's thread.
     /** Whether anything has been. */
@@ -326,6 +330,24 @@ public abstract class BlockScreen extends CustomUIPage {
         }
     }
 
+    /** Crossroads skips simulation. Service only pending input, outside the ECS write lock. */
+    public static final class HubInput extends TickingSystem<ChunkStore> implements RunWhenPausedSystem<ChunkStore> {
+        @Override
+        public void tick(float dt, int index, @Nonnull Store<ChunkStore> store) {
+            if (OPEN.isEmpty()) return;
+            World world = store.getExternalData().getWorld();
+            if (world.isTicking() && !world.isPaused()) return;
+            for (BlockScreen screen : OPEN) {
+                if (screen.world != world || screen.inputScheduled || screen.clicks.isEmpty()) continue;
+                screen.inputScheduled = true;
+                world.execute(() -> {
+                    screen.inputScheduled = false;
+                    if (!screen.clicks.isEmpty() && screen.stillViewing()) screen.tickSafely();
+                });
+            }
+        }
+    }
+
     private void click(Click click, boolean current) {
         if (CLOSE.equals(click.button)) {
             closeButton();
@@ -455,12 +477,16 @@ public abstract class BlockScreen extends CustomUIPage {
             if (screen.world != world) {
                 continue;
             }
-            try {
-                screen.tick();
-            } catch (RuntimeException e) {
-                LOGGER.atWarning().withCause(e).log("A screen failed, and closes: %s", screen.layout);
-                screen.shut();
-            }
+            screen.tickSafely();
+        }
+    }
+
+    private void tickSafely() {
+        try {
+            tick();
+        } catch (RuntimeException e) {
+            LOGGER.atWarning().withCause(e).log("A screen failed, and closes: %s", layout);
+            shut();
         }
     }
 

@@ -203,7 +203,7 @@ final class ServicePanel {
         icons.add(quote == null || quote.result() == null ? ItemStack.EMPTY : quote.result());
         if (quote != null) icons.addAll(quote.cost());
         while (icons.size() < 8) icons.add(ItemStack.EMPTY);
-        view.slots("#ServiceBill", icons);
+        StorePage.row(view, "#ServiceBill", 8, icons);
         view.text("#ServiceDetails", quote == null ? "Preview before paying." : fit(quote.details()));
         view.text("#ServiceStatus", task == null ? mode.automatic(role) ? "Auto · carried or within three blocks" : "Manual use only"
             : task.setting(role) == null ? "Unknown saved setting · stop to reset"

@@ -45,7 +45,7 @@ final class GearPanel {
         if (rule != null && type == Fitting.COMPRESSION && !rule.paused)
             view.text("#Modules", "Click cargo to link forms or release an empty group.");
         if (rule != null && type == Fitting.STACK) view.text("#Modules", StackScale.type(module).label() + (rule.paused ? "   /   Paused" : ""));
-        view.slots("#RigSockets", Cargo.grid(tray, 0, tray.getCapacity()));
+        StorePage.row(view, "#RigSockets", 7, Cargo.grid(tray, 0, tray.getCapacity()));
         view.visible("#RigPause", rule != null);
         view.visible("#RigPrev", rule != null && selected > 0);
         view.visible("#RigNext", rule != null && selected + 1 < tray.getCapacity());
@@ -87,7 +87,7 @@ final class GearPanel {
         if (!filter || options) return;
         view.text("#RigModeText", "Match    /    " + rule.mode.title);
         view.text("#RigDenyText", rule.deny ? "Deny" : "Allow");
-        view.slots("#RigSamples", Cargo.grid(rule.samples, 0, FittingRule.limit(module)));
+        StorePage.row(view, "#RigSamples", 9, Cargo.grid(rule.samples, 0, FittingRule.limit(module)));
         String effect;
         if (rule.mode == FittingRule.Mode.DEFAULT) effect = type == Fitting.PICKUP
             ? "Only matching stock or packing list." : "No extra filter.";

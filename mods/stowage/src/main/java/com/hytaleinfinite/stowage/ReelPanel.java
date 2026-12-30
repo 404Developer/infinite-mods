@@ -19,7 +19,7 @@ final class ReelPanel {
         var live = ReelSession.on(player,source);
         int selected = live == null ? deck.selected : live.track();
         var media = deck.media(selected);
-        view.slots("#ReelSlots",Cargo.grid(deck.slots,0,deck.slots.getCapacity()));
+        StorePage.row(view, "#ReelSlots", 12, Cargo.grid(deck.slots,0,deck.slots.getCapacity()));
         view.text("#ReelTrack","Reel " + (selected+1) + " / " + deck.slots.getCapacity());
         String title = media == null ? "Choose cargo" : media.title();
         if (title.codePointCount(0,title.length()) > 16) title = title.substring(0,title.offsetByCodePoints(0,15)) + "…";

@@ -52,6 +52,7 @@ public final class InfiniteApiPlugin extends JavaPlugin {
 
         // Saved worlds can create and tick stores before plugin start. Finish their registries here.
         getChunkStoreRegistry().registerSystem(new WorldTickSystem());
+        getChunkStoreRegistry().registerSystem(new BlockScreen.HubInput());
         getEntityStoreRegistry().registerSystem(new BlockBreaks());
         BlockDrops.start(this);
         SignalInputs.start();

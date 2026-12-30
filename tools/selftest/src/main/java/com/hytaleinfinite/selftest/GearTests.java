@@ -3,6 +3,7 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.InputActionTrigger;
+import com.hypixel.hytale.protocol.InputKey;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
@@ -26,6 +27,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.stowage.Pack;
 import com.hytaleinfinite.stowage.StorePage;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -41,6 +43,7 @@ final class GearTests {
     private ItemContainer bar, pockets;
     private Ref<EntityStore> guarded, ordinary, loose;
     private ItemPort stale;
+    private Map<InputKey, String> bindings;
 
     GearTests(World world, PretendPlayer user, BiConsumer<Boolean,String> check) {
         this.world = world;
@@ -163,9 +166,9 @@ final class GearTests {
         user.forgetMessages();
     }
 
-    private void shortcut(String key) {
-        user.input("Stowage_" + key, InputActionTrigger.Started);
-        user.input("Stowage_" + key, InputActionTrigger.Completed);
+    private void shortcut(InputKey key) {
+        user.input(bindings.get(key), InputActionTrigger.Started);
+        user.input(bindings.get(key), InputActionTrigger.Completed);
     }
 
     void play(int step) {
@@ -230,29 +233,37 @@ final class GearTests {
                 require(loose.isValid() && port(SHELF).extract(10,s->true,true)==null, "Magnet honours pickup delay");
                 world.getEntityStore().getStore().getComponent(loose, ItemComponent.getComponentType()).setPickupDelay(0);
             }
-            case 184 -> toolbelt();
-            case 188 -> shortcut("Toggle_Fitting");
+            case 184 -> {
+                bindings = PackShortcutTests.controls();
+                toolbelt();
+            }
+            case 188 -> shortcut(InputKey.O);
             case 192 -> {
                 require(!Pack.read(slot(1)).fitted("Stowage_Tool_Selector"), "Pause with quick key");
-                shortcut("Select_Tool");
+                shortcut(InputKey.Y);
             }
             case 196 -> {
-                require(axe.equals(slot(0)), "Paused selector leaves hand alone");
-                shortcut("Toggle_Fitting");
+                require(axe.equals(slot(0)) && user.messages().stream().anyMatch(m -> m.contains("enable a Tool Selector")),
+                    "Y reports a paused selector and leaves the hand alone");
+                shortcut(InputKey.O);
             }
             case 200 -> {
                 var actor = user.ref().getReference();
                 var hit = com.hypixel.hytale.server.core.util.TargetUtil.getTargetBlock(actor, 6, actor.getStore());
                 require(Pack.read(slot(1)).fitted("Stowage_Tool_Selector") && hit != null && hit.equals(
                     new Vector3i(x(SHELF)+4, y(SHELF)+1, z(SHELF))), "Selector active and aiming at stone " + hit + user.messages());
-                shortcut("Select_Tool");
+                shortcut(InputKey.Y);
             }
             case 204 -> {
                 require(pick.equals(slot(0)) && axe.equals(Pack.read(slot(1)).items().getItemStack((short)0))
                     && new ItemStack(LIGHT,8).equals(slot(2)), "Server aim selects best valid tool and preserves actual durability " + user.messages() + slot(0));
-                shortcut("Open_Pack");
+                shortcut(InputKey.P);
             }
-            case 208 -> user.click("Rig");
+            case 208 -> {
+                require(user.hasPage(), "P opened the carried pack from a tool slot");
+                shortcut(InputKey.O);
+                user.click("Rig");
+            }
             case 212 -> user.click("Cargo", 0, true);
             case 216 -> {
                 var actor = user.ref().getReference();
@@ -260,6 +271,24 @@ final class GearTests {
                     && actor.getStore().getComponent(actor,InventoryComponent.Hotbar.getComponentType()).getActiveSlot() == 0,
                     "Manual right-click swaps back without selecting another hotbar slot");
                 user.dismiss();
+            }
+            case 219 -> {
+                var actor = user.ref().getReference();
+                Player.setGameMode(actor, GameMode.Creative, actor.getStore());
+                set(0, new ItemStack(Pack.FIELD));
+            }
+            case 221 -> {
+                require(!user.hasPage(), "Previous pack dismissed before pressing P in Creative");
+                shortcut(InputKey.P);
+            }
+            case 225 -> {
+                var actor = user.ref().getReference();
+                require(user.hasPage() && "Field Pack".equals(user.text("Title"))
+                    && new ItemStack(Pack.FIELD).equals(slot(0)) && Pack.read(slot(1)).fitted("Stowage_Tool_Selector"),
+                    "P in Creative opens the held Field Pack first and O inside a page leaves fittings alone");
+                user.dismiss();
+                set(0, axe);
+                Player.setGameMode(actor, GameMode.Adventure, actor.getStore());
             }
             case 175 -> {
                 require(!loose.isValid(), "Magnet collected a loose matching stack");

@@ -3,7 +3,8 @@ Infinite Stowage | Unreleased workshop playtest
 Install through Hytale: Infinite
 
 1. Close any running game. Open the Hytale: Infinite launcher and select
-   Modpacks, then From a .infpack file… under Install from elsewhere.
+   Library, then Browse modpacks. Under Install from elsewhere, choose
+   From a .infpack file…
    Use Infinite-Stowage-playtest.infpack for the seven-mod workshop or
    Infinite-Stowage-Lattice-playtest.infpack for all eight mods.
 2. Select the new Stowage or Stowage + Lattice instance. Check its Mods list,
