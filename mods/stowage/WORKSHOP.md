@@ -57,6 +57,12 @@ The Workbench Tinkering category contains all three stores, the compressed metal
 
 ## Utility socket
 
+A Signal fitting on a drawer sets the signal level from the chosen
+front. A controller measures the whole accessible route. A read-only
+stock query lists each available variant once. An output filter can hide
+a stock line. That hidden stock also stays out of Return Tag shortage
+checks, so a blocked supply does not cause a misleading **Pack full** hint.
+
 Each item, compacting or fluid drawer has one utility socket alongside capacity sockets. Hold a plain utility and press **Fit held utility**. Press its name to recover it. The fitting starts paused. Choose the front, world side (initially Up) and interval of 30, 100 or 10 server ticks. **Run once** uses the same permissions as a scheduled operation. **Start** and **Pause** control ongoing work in loaded chunks. Input and output restrictions still apply to the selected item face.
 
 * `Stowage_Drawer_Pusher` and `Stowage_Drawer_Puller` move up to 16 items or 250 mB to or from the neighbour. On compacting drawers the selected form is used. Receivers can decline or accept less. A direct drawer and its own controller cannot feed each other.

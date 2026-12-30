@@ -1,0 +1,11 @@
+{
+  "TranslationProperties": {
+    "Name": "trial.items.Trial_Draught.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Trial_Draught.png",
+  "MaxStack": 4,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Trial/Draught.blockymodel",
+  "Texture": "Items/Trial/Draught.png",
+  "Consumable": true
+}

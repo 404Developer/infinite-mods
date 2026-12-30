@@ -3,6 +3,7 @@ package com.hytaleinfinite.stowage;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.ItemPort;
 import java.util.List;
 import org.bson.BsonDocument;
 import org.bson.BsonString;
@@ -111,7 +112,12 @@ final class CompressionChecks {
         var extra = NetworkChecks.create(Cabinet.CHEST);
         var modules = extra.gear();
         check(StoreGear.install(modules,compression) && extra.gear(modules), "External chain enabled");
-        try (var ignored = Compaction.register(chain)) {
+        var route = new ItemPort.StockStamp("fixture",false);
+        var originalStamp = FittingProviders.observe(route);
+        var firstRecipe = Compaction.register(chain);
+        var liveStamp = FittingProviders.observe(route);
+        check(!liveStamp.equals(originalStamp),"New conversion invalidates a stable catalogue");
+        try (firstRecipe) {
             extra.items().setItemStackForSlot((short)26,source,false);
             extra.compress(26);
             check(!extra.compressed(), "A run cannot extend off the tray");
@@ -122,6 +128,7 @@ final class CompressionChecks {
             extra.compress(25);
             check(extra.units(25)==9 && extra.units(26)==2, "Successful partner chain at final pair");
         }
+        check(!liveStamp.equals(FittingProviders.observe(route)),"Closing a conversion invalidates a stable catalogue");
         var sealed = Packed.write(extra,new ItemStack(Cabinet.CHEST));
         check(sealed!=null && extra.intact() && extra.withdrawAmount(source,9,false)==0
             && extra.withdraw(26,1,receiver)==0 && extra.put(source,false)==0, "Missing dependency preserves a frozen balance");
@@ -131,6 +138,10 @@ final class CompressionChecks {
                 "Repricing cannot redeem archived stock");
         }
         try (var ignored = Compaction.register(chain)) {
+            var restoredStamp = FittingProviders.observe(route);
+            firstRecipe.close();
+            check(restoredStamp.equals(FittingProviders.observe(route)),"Retired registration cannot invalidate the current catalogue");
+            check(Compaction.lookup(ore)==chain,"A stale handle must not close the restored compaction recipe");
             var back = Packed.read(sealed);
             check(back != null && back.withdraw(26,1,receiver)==1 && back.units(25)==5,
                 "Original partner recipe reactivates its exact saved price");

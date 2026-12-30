@@ -89,7 +89,9 @@ public final class StowageTests extends JavaPlugin {
     private ProcessingTests processing;
     private StowageGlyphTests glyph;
     private TrailTests trail;
+    private ServiceTrials trials;
     private StowageInteropTests interop;
+    private PearlWorkshop pearls;
     private int roverWait;
 
     public StowageTests(JavaPluginInit init) { super(init); }
@@ -136,11 +138,13 @@ public final class StowageTests extends JavaPlugin {
                     if (resume) reopen();
                     else run();
                 }
+                if (resume && tick >= ready + 6 && tick < ready + 264) trials.resume(tick - ready - 6);
                 if (resume && tick == ready + 264) {
                     trail.verify();
                     processing.resumed();
                     if (glyph!=null) glyph.resumed();
                     if (interop!=null) interop.resumed();
+                    if (pearls!=null) pearls.resumed();
                     finish(true);
                 }
                 if (!resume && tick > ready + 4) {
@@ -167,8 +171,12 @@ public final class StowageTests extends JavaPlugin {
         var bench = new StowageWorkbenchTests(world,a,this::check);
         extra.add(new Stage(bench.title(),bench.end(),bench::play,() -> {}));
         if (System.getProperty("infinite.test","").startsWith("stowageInterop")) {
+            var media = new ReelPartnerTests(world,a,b,this::check);
+            extra.add(new Stage("Add-on reel and provider withdrawal", 125, media::play, media::verify));
             interop = new StowageInteropTests(world,a,this::check);
             extra.add(new Stage("Independent item, fluid and energy provider", 479, interop::play, interop::verify));
+            pearls = new PearlWorkshop(world,a,this::check);
+            extra.add(new Stage("Partner press and counted hopper", 615, pearls::play, pearls::verify));
         }
         if (partner("Glyph")) {
             glyph = new StowageGlyphTests(world, this::check);
@@ -180,6 +188,8 @@ public final class StowageTests extends JavaPlugin {
         extra.add(new Stage("Portable and store fittings", 225, gear::play, gear::verify));
         trail = new TrailTests(world, a, partner("Circuitry"), this::check);
         extra.add(new Stage("Trail gear and fresh worlds", 1015, trail::play, () -> {}));
+        trials = new ServiceTrials(world, partner("Rootstock"), this::check);
+        extra.add(new Stage("Service permissions, tanks and third-party recipes", 955, trials::play, trials::verify));
         var units = new PackUnitTests(world, a, partner("Circuitry"), this::check);
         extra.add(new Stage("Pack utilities", 78, units::play, units::verify));
         var feed = new MachineFeedTests(world, a, this::check);

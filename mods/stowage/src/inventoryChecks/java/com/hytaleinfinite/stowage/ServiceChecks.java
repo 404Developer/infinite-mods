@@ -2,6 +2,9 @@ package com.hytaleinfinite.stowage;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.entity.ExperienceProvider;
+import com.hytaleinfinite.api.entity.ServiceDose;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.util.List;
 import java.util.UUID;
 import static com.hytaleinfinite.stowage.InventoryChecks.check;
@@ -11,6 +14,7 @@ import static com.hytaleinfinite.stowage.ServiceMode.*;
 final class ServiceChecks {
     static void run(String ore) {
         jsonInventory();
+        providers();
         for (var kind : List.of(Fitting.FEEDING, Fitting.CONSUMABLE, Fitting.ANVIL, Fitting.SMITHY, Fitting.EXPERIENCE)) {
             for (var key : Fitting.ITEMS.keySet()) {
                 if (Fitting.ITEMS.get(key) != kind) continue;
@@ -76,6 +80,59 @@ final class ServiceChecks {
             }
         }
     }
+    private static void providers() {
+        var provider = new ExperienceProvider() {
+            public String name() { return "Fixture"; }
+            public int points(Ref<EntityStore> ref) { return 0; }
+            public int level(int value) { return value; }
+            public int threshold(int level) { return level; }
+            public boolean exchange(Ref<EntityStore> ref, int from, int to, java.util.function.BooleanSupplier commit) { return false; }
+            public Vessel inspect(ItemStack item) { return null; }
+            public ItemStack fill(ItemStack item, int points) { return null; }
+            public Repair mend(ItemStack item, int budget) { return null; }
+        };
+        var old = ExperienceProvider.register(provider);
+        old.run();
+        var current = ExperienceProvider.register(provider);
+        old.run();
+        check(ExperienceProvider.current() == provider && provider.liquid() == null, "Stale closes cannot unbind a provider");
+        var duplicate = ExperienceProvider.register(provider);
+        check(ExperienceProvider.current() == null, "Ambiguous currency is unavailable");
+        duplicate.run();
+        duplicate.run();
+        check(ExperienceProvider.current() == provider, "Double close does not revoke a sibling");
+        current.run();
+        check(ExperienceProvider.current() == null, "Provider is optional");
+
+        var dose = new ServiceDose("FixtureDose", ServiceDose.Kind.HEALTH, "Heal", null);
+        var remove = ServiceDose.register(dose);
+        var other = ServiceDose.register(dose);
+        check(ServiceDose.find(dose.item()) == null, "Doses require unique declarations");
+        remove.run();
+        remove.run();
+        check(ServiceDose.find(dose.item()) == dose, "Late cleanup leaves the new declaration");
+        other.run();
+        check(ServiceDose.find(dose.item()) == null, "No declaration after unload");
+
+        var fluid = new ExperienceProvider.Liquid("Fixture", 7).id();
+        check(!fluid.equals(new ExperienceProvider.Liquid("Fixture", 10).id())
+            && !fluid.equals(new ExperienceProvider.Liquid("Other", 7).id()), "Unique XP per rate and economy");
+        for (int rate : new int[]{1,7,10,1000}) for (int n : new int[]{0,1,90,Integer.MAX_VALUE})
+            for (int target : new int[]{0,5,99,Integer.MAX_VALUE}) for (int amount : new int[]{0,1,7,1246,1250})
+                for (var flow : List.of(TANK_DRAIN,TANK_REFILL,TANK_BALANCE)) {
+                    int d = ExperienceTank.delta(flow,n,target,amount,1250,rate);
+                    long after = (long)n + d;
+                    int next = amount - d * rate;
+                    check(next >= 0 && next <= 1250 && Math.abs(d * rate) <= 1000
+                        && after >= Math.min(n,target) && after <= Math.max(n,target)
+                        && after * rate + next == (long)n * rate + amount
+                        && (flow != TANK_DRAIN || d <= 0) && (flow != TANK_REFILL || d >= 0), "Whole points conserved");
+                }
+        check(ExperienceTank.delta(TANK_DRAIN, 211,0,0,1250,7) == -142
+            && ExperienceTank.delta(TANK_REFILL, 0,50,6,1250,7) == 0
+            && ExperienceTank.delta(TANK_BALANCE, 3,0,1246,1250,7) == 0, "No fractional deposits or draws");
+    }
+
     @SuppressWarnings("deprecation")
     private static void jsonInventory() {
         var shell = new ItemStack(Pack.IRON);

@@ -96,6 +96,13 @@ public final class FluidStore implements FluidPort {
 
     private record Gated(FluidPort port, BooleanSupplier active, boolean allowIn, boolean allowOut) implements FluidPort {
         @Override @Nonnull public Object storageKey(long adjacentBase) { return port.storageKey(adjacentBase); }
+        @Override public Balance balance(java.util.UUID actor) {
+            return active.getAsBoolean() ? port.balance(actor) : null;
+        }
+        @Override public boolean exchange(java.util.UUID actor, Balance expected, String id, int after) {
+            return expected.accepts(id, after) && (after > expected.amount() ? canInsert() : canExtract())
+                && port.exchange(actor, expected, id, after);
+        }
         @Override @Nonnull public String fluid() { return active.getAsBoolean() ? port.fluid() : ""; }
         @Override public int amount() { return active.getAsBoolean() ? port.amount() : 0; }
         @Override public int capacity() { return active.getAsBoolean() ? port.capacity() : 0; }

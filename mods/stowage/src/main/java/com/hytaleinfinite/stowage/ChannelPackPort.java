@@ -45,7 +45,7 @@ final class ChannelPackPort implements ItemPort {
     @Override public boolean canExtract() { return view() != null; }
     @Override public boolean designated(ItemStack sample) {
         var current = view();
-        return current != null && current.quantity(sample) > 0;
+        return current != null && Cargo.automatic(sample) && current.quantity(sample) > 0;
     }
     @Override public void visitStock(BiConsumer<ItemStack, Long> sink) {
         var current = view();

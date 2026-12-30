@@ -30,6 +30,12 @@ With a **Tool Selector**, aim at a block or creature within six blocks and press
 
 ## Pick up supplies
 
+Move drawer capacity and utility fittings by hand. Pickup, Magnet, Refill
+and Return Tags leave them alone. They still stack in manual storage.
+An older packing list can show a fitting. Right-click it to remove the
+request without spending the fitting. An old disposal rule that names
+one of these fittings is disarmed when loaded.
+
 A carried **Pickup** acts after an ordinary storage addition while no custom page is open. It can take the new quantity from two consecutive additions to a stack without sweeping the amount already there. A moved or replaced source cancels pending work. Direct hotbar additions and equipment are excluded.
 
 Fit **Nesting** in the outer pack, insert the child with a deliberate click, then right-click its slot to edit it. **Outer pack** returns to the parent. Select Nesting in **Fittings** to give the child first choice. Each participating pack needs its own Pickup rule and obeys its filters. Protection on the child slot stops automatic access. Only one nested level is supported.

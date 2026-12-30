@@ -82,10 +82,46 @@ var finish = FinishPresets.register("Trial:Quayside", "Quayside",
   recipe or registering a price of five leaves 13 base units accessible. After
   taking three loose pearls and restoring the original ratio, ten remain.
   They can supply two whole bundles with two loose pearls left over.
+  Closing a retired registration twice leaves any later replacement active.
+  A change of recipe, portable inventory rule or fitting registration also
+  expires earlier catalogue observations.
 * **Finishes.** Specify exact block IDs, a valid ingredient and a supported
   design. The offer is available while the ingredient and provider exist.
   A quote belongs to one registration. Review the cost again after a reload.
   A finished block keeps its built-in visual state if the offer is removed.
+
+## Try a partner press and a timed hopper
+
+The [pearl workshop](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/PearlWorkshop.java)
+uses two separate barrels. In a Gold Barrel, install Stack 4, Advanced
+Compactor and Advanced Hopper. Select the Hopper socket, take pearls from
+above and send only bundles down. Set 16 items per batch and ten ticks
+between attempts. Leave seven copper ore in front of 343 pearls above
+the machine. A pass over the wrong sample must leave it alone.
+
+Four pearls make a bundle. The bench below has four slots of 17. Once
+it fills, the barrel must hold 17 bundles and three loose pearls. Reopen
+the world and withdraw seven bundles from the bench. The Hopper must fill
+exactly those seven spaces, leaving ten bundles and three loose pearls
+in the barrel. The seven copper ore stay in their source throughout.
+
+In an Iron Barrel, use Stack 4 and Compression. Select Compression before
+clicking the first of the two slots. Seventeen loose pearls and two bundles
+are 25 base units. A controller can add 315 more. A second request for
+bundles through a port cannot spend the same balance again. Withdrawing 17
+bundles through the second slot by hand costs 68 base units. Taking 270
+pearls by controller leaves two. A deposit of 33 bundles on the direct
+port brings the shared total to 134. Check that quantity again on reload.
+
+## Register and withdraw a recording
+
+The [reel trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/ReelPartnerTests.java)
+uses a tagged partner item and the original Rain and Hearth effects.
+Changing its registration stops the current recording. The listener must
+press Play again to hear the replacement. A second player nearby receives
+no playback packets. Closing the registration leaves both the original
+item and its spare recoverable. This checks the server events. Listen to
+timing, volume and transitions on a client before signing off the sound.
 
 ## Test a full Armoury
 

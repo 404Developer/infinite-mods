@@ -3,7 +3,7 @@ package com.hytaleinfinite.stowage;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,9 +24,8 @@ public record StockView(UUID endpoint, List<Member> members, int unavailable) {
     }
 
     static Member snapshot(Cabinet store) {
-        var amounts = new LinkedHashMap<ItemStack, Long>();
-        store.report((sample, count) -> amounts.merge(sample, count, Long::sum));
-        return new Member(store.id(), store.revision(), store.slots(), amounts.entrySet().stream()
-            .map(entry -> new Balance(entry.getKey(), entry.getValue())).toList());
+        var stock = new ArrayList<Balance>();
+        store.report((sample, count) -> stock.add(new Balance(sample, count)));
+        return new Member(store.id(), store.revision(), store.slots(), List.copyOf(stock));
     }
 }

@@ -133,7 +133,7 @@ final class FittingRule {
                     || (kind == Fitting.PLAYER) != (rule.deck != null) || rule.deck != null && !rule.deck.valid(module)
                     || WorkOrder.role(kind) != (rule.work != null) || rule.work != null && !rule.work.valid(module)
                     || (kind == Fitting.COMPACTOR) != (rule.press != null) || rule.press != null && !rule.press.valid(module)
-                    || (kind == Fitting.DISPOSAL) != (rule.bin != null) || rule.bin != null && !rule.bin.valid(rule)
+                    || (kind == Fitting.DISPOSAL) != (rule.bin != null)
                     || Pipeline.role(kind) != (rule.pipe != null) || rule.pipe != null && !rule.pipe.valid(module)
                     || rule.unit != null && (!rule.unit.valid(module) || rule.paused && rule.unit.stored != 0)
                     || rule.childFirst && kind != Fitting.NEST || !kind.filter && (rule.mode != Mode.DEFAULT
@@ -143,6 +143,8 @@ final class FittingRule {
                 if (ItemStack.isEmpty(sample)) continue;
                 if (i >= limit(module) || !sampleAllowed(sample) && !Cargo.legacyLiquid(sample) || sample.getQuantity() != 1) return null;
             }
+            // Verify the encoded record before normalising an older armed filter.
+            if (rule.bin != null && !rule.bin.restore(rule)) return null;
             return rule;
         } catch (RuntimeException bad) {
             return null;

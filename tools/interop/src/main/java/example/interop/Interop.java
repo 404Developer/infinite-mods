@@ -5,6 +5,8 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.entity.ExperienceProvider;
+import com.hytaleinfinite.api.entity.ServiceDose;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -24,7 +26,16 @@ public final class Interop extends JavaPlugin {
 
     @Override protected void setup() {
         var bench = getChunkStoreRegistry().registerComponent(Bench.class,"TrialBench",Bench.CODEC);
+        getChunkStoreRegistry().registerSystem(new Bench.Identity(bench));
+        var lessons = new Lessons(getEntityStoreRegistry().registerComponent(Lessons.Account.class,"TrialLessons",Lessons.Account.CODEC));
+        getEntityStoreRegistry().registerSystem(new Lessons.Veto());
+        getEntityStoreRegistry().registerSystem(lessons.new Award());
         registrations.record(() -> {
+            Registrations.undo(ExperienceProvider.register(lessons));
+            Registrations.undo(ServiceDose.register(new ServiceDose("Trial_Tonic",ServiceDose.Kind.HEALTH,
+                "Trial_Restore","Trial_Cup")));
+            Registrations.undo(ServiceDose.register(new ServiceDose("Trial_Draught",ServiceDose.Kind.HEALTH,
+                "Trial_Bitter","Trial_Cup")));
             Containers.registerPortable("Trial_Satchel");
             Containers.registerPortable("Trial_Harness","TrialPocket");
             // A sealed device claims only its four horizontal neighbours. The policy also

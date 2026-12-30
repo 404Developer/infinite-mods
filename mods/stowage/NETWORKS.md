@@ -64,6 +64,31 @@ Do not delete the marker to reopen stock. It cannot tell you whether the other e
 
 [Recovery checks](../../mods/stowage/src/inventoryChecks/java/com/hytaleinfinite/stowage/ChannelRecoveryChecks.java) exercise 64 views, competing withdrawals, a retired view, rejected payments, a failed disk write, an interrupted checkout, a damaged marker and restoration. The interruption test reopens a ledger without its shutdown callback. It does not simulate an operating system or hardware failure.
 
+### Reproduce an interrupted save
+
+Run `gradlew.bat selfTest -PkineticTest=stowageRecovery` with JDK 25 and a
+matching 0.8.3 installation. The [six-boot test](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageRecovery.java)
+creates two Void worlds with a shared chest, a pair of packs and two
+Echo drawers on different world threads. It keeps the first stopped save
+and works on two separate copies under `build/selftest-server`. Only the
+disposable child server on the first copy is forcibly stopped. Keep that
+test separate from any live instance.
+
+1. The original save has ten Copper Bars in the Echo channel, twelve in
+   the chest and twelve in the shared pack.
+2. The worlds exchange one bar in each direction over 256 rounds. On the
+   last remote withdrawal the Echo stock falls from ten to seven. The
+   parent process stops this server before a clean shutdown.
+3. Both Echo drawers refuse transfers on the next two boots. One unrelated
+   chest withdrawal still works. The next boot sees eleven in that chest
+   and twelve in the pack. Its marker still names just the interrupted ID.
+4. A fresh copy of the stopped backup has ten, twelve and twelve again.
+   Withdrawing one from the remote Echo leaves nine on both sides through
+   another restart. No manual edits to the ledger or marker are involved.
+
+The test models a process interruption. It does not simulate failed disks
+or establish that a partial backup can recover stock.
+
 ## Inspect and recover
 
 Use Secondary with a Linking Tool to inspect individual fronts, toggle a sample lock or hide and restore counts, samples, lock indicators, tier names, fittings and fill information. The tool reveals the details while respecting claims. These options change labels. They do not protect items, hide accessible inventory grids or alter stock counts reported to permitted machines.
@@ -83,6 +108,6 @@ The strict standalone workshop on the installed Hytale 0.8.3 server and assets p
 - [ChannelRecoveryChecks](src/inventoryChecks/java/com/hytaleinfinite/stowage/ChannelRecoveryChecks.java) opens the same Echo inventory through 64 endpoints. Eight competing edits to the same seven paid items settle once. The checks include a blocked disk write, an interrupted session, a damaged marker and restoration of the matching backup.
 - [ChannelTests](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/ChannelTests.java) moves a loaded Echo shell between two live worlds, rejects another player's copied frequency, removes a primary chest, carries and replaces a linked pack and reopens the saved balances.
 - [NetworkFamilyTests](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/NetworkFamilyTests.java) uses a Signals hopper, a filtered Circuitry pipe, a Glyph Link Port and terminal, and a Rover taking stock during an open Restock preview.
-- [ChannelChecks](src/inventoryChecks/java/com/hytaleinfinite/stowage/ChannelChecks.java) exercises failed payment rollback, reload, stale snapshots, owner checks, reset and pack capacities. [NetworkChecks](src/inventoryChecks/java/com/hytaleinfinite/stowage/NetworkChecks.java) checks link codecs and deterministic routing. The 4,330-check offline suite, carried visual checks, translations, particles and menu atlas passed together.
+- [ChannelChecks](src/inventoryChecks/java/com/hytaleinfinite/stowage/ChannelChecks.java) exercises failed payment rollback, reload, stale snapshots, owner checks, reset and pack capacities. [NetworkChecks](src/inventoryChecks/java/com/hytaleinfinite/stowage/NetworkChecks.java) checks link codecs and deterministic routing. The [two-world recovery trial](#reproduce-an-interrupted-save) also covers an abrupt process stop.
 
 A competing stock withdrawal exercises the reservation boundary in the local suite. The local fixture does not run a Lattice crafting processor. Its storage bus and crafting checks belong to the optional Lattice suite.

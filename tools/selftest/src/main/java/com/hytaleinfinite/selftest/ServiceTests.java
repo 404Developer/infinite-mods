@@ -43,6 +43,7 @@ final class ServiceTests {
     private final World world;
     private final PretendPlayer a, b;
     private final boolean family;
+    private final boolean interop = System.getProperty("infinite.test", "").startsWith("stowageInterop");
     private final BiConsumer<Boolean,String> check;
     private ExperienceProvider provider;
     private MachinePermissions.Registration deny;
@@ -160,7 +161,8 @@ final class ServiceTests {
         original = bag.write(shell);
         set(bar, 0, original);
         provider = ExperienceProvider.current();
-        test(family ? provider != null && provider.name().equals("Rootstock") : provider == null, "Optional provider visibility");
+        test(family ? provider != null && provider.name().equals("Rootstock") : interop
+            ? provider != null && provider.name().equals("Trial") : provider == null, "Optional provider visibility");
     }
 
     private void food() {
@@ -328,7 +330,7 @@ final class ServiceTests {
             }
             case 436 -> xp();
             case 448 -> { if (family) a.click("ServiceMode"); else a.click("ServiceUse"); }
-            case 452 -> { if (family) a.type("ServiceField","10"); else { notice("compatible XP provider"); a.dismiss(); } }
+            case 452 -> { if (family) a.type("ServiceField","10"); else { notice(interop ? "requested limit" : "compatible XP provider"); a.dismiss(); } }
             default -> { if (family) experience(step); }
         }
     }
@@ -459,7 +461,9 @@ final class ServiceTests {
         var bag = Pack.read(get(inventory,0));
         test(bag != null && bag.fitted(PUMP), "Saved player pack decodes");
         if (!family) {
-            test(!saved.containsKey("RootstockExperience") && ExperienceProvider.current() == null, "No synthetic solo currency");
+            test(!saved.containsKey("RootstockExperience") && (interop
+                ? ExperienceProvider.current() != null && ExperienceProvider.current().name().equals("Trial")
+                : ExperienceProvider.current() == null), "Only the installed provider owns currency");
             return;
         }
         provider = ExperienceProvider.current();

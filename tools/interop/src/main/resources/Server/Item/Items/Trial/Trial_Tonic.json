@@ -1,0 +1,11 @@
+{
+  "TranslationProperties": {
+    "Name": "trial.items.Trial_Tonic.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Trial_Tonic.png",
+  "MaxStack": 4,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Trial/Tonic.blockymodel",
+  "Texture": "Items/Trial/Tonic.png",
+  "Consumable": true
+}

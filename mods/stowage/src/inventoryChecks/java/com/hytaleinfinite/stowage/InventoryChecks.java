@@ -61,6 +61,7 @@ public final class InventoryChecks {
         items.put("Fixture_Saw", new Sample("Fixture_Saw", 1));
         for (String id : List.of("Ingredient_Bar_Copper", "Stowage_Copper_Bundle", "Stowage_Copper_Crate",
                 "Fixture_Rod", "Fixture_Shaft", "Fixture_Frame")) items.put(id, new Sample(id, 64));
+        for (var tool : DrawerUtility.Type.values()) items.put(tool.id(), new Sample(tool.id(), 16));
         for (String size : DrawerFittings.SIZES) {
             var key = DrawerFittings.PREFIX + size;
             items.put(key, new Sample(key, 16));

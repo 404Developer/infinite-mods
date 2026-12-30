@@ -59,10 +59,18 @@ Only deterministic recipes with a primary product first and up to six declared p
 
 Manual completion fires Hytale’s cancellable `CraftRecipeEvent.Pre` before payment and one `CraftRecipeEvent.Post` afterwards. Compatible mods can use the successful event for progression. Repeat orders grant no player events. The installed recipe data supplies no experience award and Rootstock’s account provider defines no crafting tariff. Stowage awards no invented points. The [Experience Pump](SERVICES.md) remains separate.
 
+### Recipe add-ons and progression
+
+Add a deterministic recipe to a supported native bench with a normal primary result and explicit costs. The grid reads the server's recipe data. Only plain, eligible ingredients count. A custom item with the same ID but extra data is left alone. Manual jobs deliver a single completed batch per event, including jobs that had to wait for heat. A listener can veto the pre-event. A progression provider should award points only on the successful post-event. It decides which recipes pay and how much.
+
+The independent [Trial add-on](../../tools/interop/src/main/java/example/interop/Lessons.java) exercises this path on 0.8.3. Its Workbench recipe makes one `Trial_Lens` from three `Trial_Pearl`. With a `Trial_Stopper` in the last belt slot the craft is cancelled. Remove it and use the **Crafting Grid**, search for **trial lens**, then confirm one batch. The add-on awards 211 points once. A fourth pearl marked by its maker remains intact. These items and this tariff exist only in the interoperability test mod.
+
 ## Verification on Hytale 0.8.3
 
 The inventory suite exercises saved orders on all six pack tiers, role conflicts, stopped and repeating orders, malformed metadata and ingredient rejection. The two-player processing trial uses real custom page events and sided item ports. It checks retained samples and packing, a cancelled cut, two simultaneous quotes for one brick, protected stock, nesting, a closed side, claim revocation, a full host, heat carry-over, fuel returns and exact material balances. A separate section is saved and unloaded during a placed-pack job. A second server boot checks the saved progress of a loaded automatic furnace and the final bar and charcoal.
 
+The [full service pass](SERVICES.md#full-server-results) includes the independent add-on's 3,623 first-boot checks and 348 restart checks. The veto kept three plain pearls and awarded zero points. The retry produced one lens, preserved the marked ingredient and left exactly one award in the saved account. The in-flight furnace also completed through restart with each installation.
+
 The isolated processing run passed 83 checks on the first boot and three on the second. The 213-item processing build passed 1,793 checks alone and 262 after restart. With all five companions, the repeat passed 1,892 and 291 after selecting the silver recipe by input. Both runs used the same Stowage jar and matching 0.8.3 assets. These headless trials exercise menus and server transactions. The rendered client still needs checking.
 
-The Gradle inventory suite passed 6,637 checks. Carried visuals, translations, particles and the UI atlas passed. The page reuses the existing slot image, leaving the atlas at 66,700,776 of 67,108,864 pixels. The eight item models, textures and icons come from [the processing generator](../../tools/art/stowage_processing.py).
+The expanded Gradle inventory suite passed 8,093 checks. Carried visuals, translations, particles and the UI atlas passed. The page reuses the existing slot image, leaving the atlas at 66,700,776 of 67,108,864 pixels. The eight item models, textures and icons come from [the processing generator](../../tools/art/stowage_processing.py).

@@ -34,7 +34,9 @@ Convert a small furniture chest in place, save personal settings on a Store Card
 use the Finishing Bench to colour or frame a whole drawer wall. Compact metal, fit a magnet,
 reserve individual slots or open an inner pack without unpacking the outer one.
 Set up a bedroll, listen to rain on canvas or use a [portable anvil](mods/stowage/SERVICES.md)
-to repair a tool before the next trip.
+to repair a tool before the next trip. A progression mod can offer an
+[experience tank](docs/standard.md#optional-liquid-experience) and a food mod can register
+[plain food and medicine](docs/standard.md#optional-food-and-medicine).
 The [Linking Tool](mods/stowage/NETWORKS.md) can mark up to 256 drawers.
 If your server stops mid-transfer, follow the [shared storage recovery steps](mods/stowage/NETWORKS.md#interrupted-shared-saves).
 See the [development build and trials](docs/stowage/development.md) for controls and limits.

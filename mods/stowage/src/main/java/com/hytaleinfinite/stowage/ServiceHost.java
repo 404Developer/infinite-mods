@@ -25,6 +25,11 @@ final class ServiceHost {
     private final Slot held;
     private final PlacedPack placed;
     private final ItemStack shell;
+    private java.util.function.BooleanSupplier consent;
+
+    void requireConsent(java.util.function.BooleanSupplier check) { consent = check; }
+
+    boolean authorised() { return consent == null || consent.getAsBoolean(); }
 
     private ServiceHost(Carry carry, Wall wall, PlacedPack placed, long pos, Slot held, Pack bag) {
         this(carry.world(), carry.player().getUuid(), carry, wall, placed, pos, held, bag, false);
@@ -119,10 +124,10 @@ final class ServiceHost {
 
     boolean live() {
         if (automated && !permitsRepeat()) return false;
-        if (wall != null) return wall.live() && wall.clearLid() && revision == wall.root.revision();
+        if (wall != null) return wall.live() && wall.clearLid() && revision == wall.root.revision() && authorised();
         if (held.get() != shell) return false;
-        if (placed == null) return held.equals(carry.pack());
-        return held == placed.slot() && placed.live(world, pos, null, actor);
+        if (placed == null) return held.equals(carry.pack()) && authorised();
+        return held == placed.slot() && placed.live(world, pos, null, actor) && authorised();
     }
 
     int units(short i) { return store == null ? bag.units(i) : store.units(i); }

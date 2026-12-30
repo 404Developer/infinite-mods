@@ -374,6 +374,8 @@ final class Wall implements ItemPort {
         for (var member : route().members) {
             if (!member.outlet()) continue;
             var reading = member.store.reading();
+            // A drawer can signal one selected front. A controller always reports its full route.
+            if (member.store == root && !root.channel() && root.spec().rack()) return reading;
             filled += reading.amount();
             capacity += reading.capacity();
         }

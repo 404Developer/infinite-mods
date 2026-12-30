@@ -124,6 +124,17 @@ public final class FluidLookup {
             return changed(port.extract(id, amount, simulate), simulate);
         }
 
+        @Override public Balance balance(java.util.UUID actor) {
+            return available() ? port.balance(actor) : null;
+        }
+
+        @Override public boolean exchange(java.util.UUID actor, Balance expected, String id, int after) {
+            if (!expected.accepts(id, after) || !(after > expected.amount() ? canInsert() : canExtract())
+                    || !available() || !port.exchange(actor, expected, id, after)) return false;
+            BlockEntities.markChanged(world, x, y, z);
+            return true;
+        }
+
         private int changed(int moved, boolean simulate) {
             if (moved > 0 && !simulate) {
                 BlockEntities.markChanged(world, x, y, z);

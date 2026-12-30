@@ -10,7 +10,9 @@ import java.util.Map;
 public final class Compaction {
     private Compaction() {}
     public interface Registration extends AutoCloseable { @Override void close(); }
-    private static volatile Map<String, Recipe> forms = Map.of();
+    private record Book(Map<String, Recipe> forms, long revision) {}
+    private static volatile Book book = new Book(Map.of(), 0);
+    static long revision() { return book.revision; }
 
     public record Recipe(String id, List<String> items, List<Integer> ratios) {
         public Recipe {
@@ -42,23 +44,26 @@ public final class Compaction {
 
     /** Register lower forms first, with one integer price per adjacent pair. */
     public static synchronized Registration register(Recipe chain) {
+        var forms = book.forms;
         if (forms.values().stream().anyMatch(r -> r.id.equals(chain.id))
                 || chain.items.stream().anyMatch(forms::containsKey)) {
             throw new IllegalArgumentException("Overlapping compaction chain " + chain.id);
         }
         var next = new HashMap<>(forms);
         for (var item : chain.items) next.put(item, chain);
-        forms = Map.copyOf(next);
+        book = new Book(Map.copyOf(next), book.revision+1);
+        var active = new java.util.concurrent.atomic.AtomicBoolean(true);
         return () -> {
             synchronized (Compaction.class) {
-                var copy = new HashMap<>(forms);
+                if (!active.compareAndSet(true,false)) return;
+                var copy = new HashMap<>(book.forms);
                 copy.values().removeIf(r -> r == chain);
-                forms = Map.copyOf(copy);
+                book = new Book(Map.copyOf(copy), book.revision+1);
             }
         };
     }
 
-    static Recipe lookup(String id) { return forms.get(id); }
+    static Recipe lookup(String id) { return book.forms.get(id); }
 
     static Recipe eligible(ItemStack item, int width) {
         if (!Cargo.allowed(item)) return null;

@@ -8,8 +8,9 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.inventory.transaction.ItemStackSlotTransaction;
 import com.hytaleinfinite.api.Registrations;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.Map;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -25,8 +26,22 @@ public final class Containers {
         int roomFor(ItemStack item);
     }
 
-    private record Portable(String item, String key) {}
-    private static final List<Portable> PORTABLE = new CopyOnWriteArrayList<>();
+    private record Portable(String key) {}
+    private record Rules(Map<String, List<Portable>> byItem, long revision) {}
+    private static volatile Rules portable = new Rules(Map.of(), 0);
+
+    /** Change hint for machines which cache equipment eligibility or storage observations. */
+    public static long portableRevision() { return portable.revision; }
+
+    private static synchronized void portableRule(String item, Portable rule, boolean add) {
+        var table = new HashMap<>(portable.byItem);
+        var list = new ArrayList<>(table.getOrDefault(item,List.of()));
+        if (add) list.add(rule);
+        else if (!list.remove(rule)) return;
+        if (list.isEmpty()) table.remove(item);
+        else table.put(item,List.copyOf(list));
+        portable = new Rules(Map.copyOf(table), portable.revision+1);
+    }
 
     /** Declare an existing portable item that cannot carry the Infinite:PortableStorage asset tag.
      * Register inside Registrations.record() so unloading the bridge removes its own declaration. */
@@ -38,7 +53,9 @@ public final class Containers {
      * The API checks for presence alone. It never opens the partner's container or reads its contents. */
     public static void registerPortable(@Nonnull String item, @Nullable String key) {
         if (item.isBlank() || key != null && key.isBlank()) throw new IllegalArgumentException("Empty portable storage ID or field");
-        Registrations.add(PORTABLE, new Portable(item, key));
+        var rule = new Portable(key);
+        portableRule(item,rule,true);
+        Registrations.undo(() -> portableRule(item,rule,false));
     }
 
     /** Native bags and portable inventories whose contents use a mod's own codec. */
@@ -53,10 +70,9 @@ public final class Containers {
                 || metadata.containsKey("CircuitryStorage") || metadata.containsKey("KineticPackedToolbox")
                 || metadata.containsKey("KineticFreightItems"))) return true;
         String id = stack.getItemId();
-        if (!PORTABLE.isEmpty()) {
-            for (var rule : PORTABLE) {
-                if (rule.item.equals(id) && (rule.key == null || metadata != null && metadata.containsKey(rule.key))) return true;
-            }
+        var rules = portable.byItem.get(id);
+        if (rules != null) for (var rule : rules) {
+            if (rule.key == null || metadata != null && metadata.containsKey(rule.key)) return true;
         }
         // A Rover can carry a mounted Field Case on either side.
         if (id.equals("Stowage_Column_Case") || id.equals("Circuitry_Carry_Case")

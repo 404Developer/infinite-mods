@@ -1,6 +1,8 @@
 package com.hytaleinfinite.api.fluid;
 
+import java.util.UUID;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 /**
  * Access to one fluid on the world thread. One bucket is 1000 mB. An empty port has an empty
@@ -18,6 +20,36 @@ public interface FluidPort {
 
     int insert(@Nonnull String fluid, int amount, boolean simulate);
     int extract(@Nonnull String fluid, int amount, boolean simulate);
+
+    /**
+     * Optional exact transfers for a caller paying from another resource. The identity belongs to
+     * this physical reservoir, survives reload, and changes on replacement or a change of members.
+     * The amount and capacity are absolute mB. Never substitute a coordinate for the identity.
+     */
+    record Balance(String identity, String liquid, int amount, int capacity) {
+        public Balance {
+            if (identity == null || identity.isBlank() || identity.length() > 4096 || liquid == null
+                    || amount < 0 || capacity <= 0 || amount > capacity
+                    || (amount == 0 ? !liquid.isEmpty() : liquid.isBlank())) throw new IllegalArgumentException();
+        }
+
+        public boolean accepts(String id, int after) {
+            return id != null && !id.isBlank() && (amount == 0 || id.equals(liquid))
+                && after >= 0 && after <= capacity && after != amount;
+        }
+    }
+
+    /** Return null if exact compare-and-set, live access checks or persistent identity are unavailable. */
+    @Nullable default Balance balance(@Nonnull UUID actor) { return null; }
+
+    /**
+     * Change exactly one liquid to the requested absolute volume on the world thread. Verify
+     * identity, contents, permissions and direction again. On rejection or exception change
+     * nothing. Never implement by accepting a partial transfer or converting another liquid.
+     */
+    default boolean exchange(@Nonnull UUID actor, @Nonnull Balance expected, @Nonnull String id, int after) {
+        return false;
+    }
 
     /** Whether this face can ever receive fluid, even when the tank is currently full. */
     default boolean canInsert() { return true; }

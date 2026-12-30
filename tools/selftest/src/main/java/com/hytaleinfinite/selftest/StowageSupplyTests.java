@@ -55,6 +55,22 @@ final class StowageSupplyTests {
         else permissions.removeUserPermission(id,Set.of(permission));
         test(user.ref().hasPermission(permission,false)==enabled,"Permission changed " + permission + " / " + enabled);
     }
+    private void groupGrant(boolean enabled) {
+        var id = user.ref().getUuid();
+        test(id.equals(new java.util.UUID(0,44)), "Only provision a disposable workshop account");
+        var permissions = PermissionsModule.get();
+        String group = "StowageWorkshopTesters";
+        if (enabled) {
+            permissions.addGroupPermission(group,Set.of(GRANT));
+            permissions.addUserToGroup(id,group);
+        } else {
+            permissions.removeUserFromGroup(id,group);
+            permissions.removeGroupPermission(group,Set.of(GRANT));
+        }
+        test(user.ref().hasPermission(GRANT,false)==enabled && !other.ref().hasPermission(GRANT,false),
+            "Server group grants remain personal and revocable");
+    }
+
     private void mode(GameMode mode) {
         var ref = user.ref().getReference();
         Player.setGameMode(ref,mode,ref.getStore());
@@ -132,11 +148,17 @@ final class StowageSupplyTests {
             case 62 -> {
                 test(other.text("Notice").contains("permissions") && stock(-1)==1,"Second viewer cannot inherit a grant");
                 other.dismiss();
-                grant(GRANT,true);
+                groupGrant(true);
                 user.click("SupplyStack");
             }
-            case 67 -> {
-                test(carried()==26 && stock(0)==1,"Return one native stack of 25");
+            case 65 -> {
+                test(carried()==26 && stock(0)==1,"Grant from a group returns one native stack of 25");
+                groupGrant(false);
+                user.click("SupplyOne");
+            }
+            case 68 -> {
+                test(carried()==26 && stock(0)==1,"Removed group membership blocks the open page");
+                grant(GRANT,true);
                 user.click("SupplyReturn");
             }
             case 72 -> {
@@ -221,6 +243,8 @@ final class StowageSupplyTests {
     }
 
     void verify() {
+        check.accept(!PermissionsModule.get().hasPermission(new java.util.UUID(0,44),GRANT,false),
+            "Restart does not resurrect a direct or group survival grant");
         check.accept(stock(0)==0 && stock(-1)==0 && port(0).extract(25,s -> true,true)==null,
             "Reload never publishes a stored supply seed as machine stock");
     }

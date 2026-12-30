@@ -13,6 +13,8 @@ final class ServicePanel {
         "ServiceAuto", "ServiceUse", "ServiceMinus", "ServicePlus");
     boolean open;
     private boolean refresh, confirmAuto, ready;
+    private com.hytaleinfinite.api.entity.ExperienceProvider offered;
+    private ExperienceTank.Target autoTarget;
     private short selected = -1, donor = -1, socket;
     private UUID id;
     private Fitting role;
@@ -41,7 +43,7 @@ final class ServicePanel {
         if (!title.isEmpty()) view.text("#ServiceOpenText", title);
     }
 
-    private void reset() { quote = null; confirmAuto = ready = false; }
+    private void reset() { quote = null; confirmAuto = ready = false; offered = null; autoTarget = null; }
 
     private boolean current(ServiceHost host) {
         return host != null && host.id.equals(id) && socket >= 0 && socket < host.tray.getCapacity()
@@ -116,12 +118,21 @@ final class ServicePanel {
                     if (!mode.automatic(role) || level < 0) return "Automatic use unavailable.";
                     if (!confirmAuto) {
                         reset();
+                        if (role == Fitting.EXPERIENCE) {
+                            offered = com.hytaleinfinite.api.entity.ExperienceProvider.current();
+                            if (offered == null) return "One compatible XP provider is required.";
+                            if (mode.liquid()) {
+                                autoTarget = ExperienceTank.target(host);
+                                if (autoTarget == null) return "No compatible XP reservoir or tank below.";
+                            }
+                        }
                         confirmAuto = true;
+                        if (mode.liquid()) return "Confirm automatic XP transfer at level " + level + " on this tank.";
                         return "Confirm automatic use of matching cargo in this host. Close the page to start.";
                     }
                 }
+                var result = state.toggle(host, role, mode, level, offered, autoTarget);
                 reset();
-                var result = state.toggle(host, role, mode, level);
                 module = host.tray.getItemStack(socket);
                 return result;
             }
@@ -180,7 +191,8 @@ final class ServicePanel {
             case SMITHY -> "Uses gear and full crafting materials.";
             default -> mode == ServiceMode.TOXIC ? "Danger! Deliberate use only." : "Filter samples on the Fittings page.";
         });
-        view.text("#ServiceFirstText", selected >= 0 ? "Clear slot " + (selected + 1) : trade || mode == ServiceMode.TOXIC
+        view.text("#ServiceFirstText", mode.liquid() ? host != null && host.bag != null && Fitting.TANK.index(host.tray) >= 0
+            ? "Fitted reservoir" : "Tank below" : selected >= 0 ? "Clear slot " + (selected + 1) : trade || mode == ServiceMode.TOXIC
             ? "Click a cargo slot" : "First eligible slot");
         view.visible("#ServiceAuto", task != null || mode.automatic(role));
         view.text("#ServiceAutoText", task == null ? confirmAuto ? "Confirm auto" : "Enable auto"

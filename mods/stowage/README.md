@@ -320,6 +320,12 @@ only. The seed and its copies are unavailable through automation. Put any
 copies you want to share into a store yourself. The survival recipe will
 remain disabled until the pack's economy has been reviewed.
 
+A server can give `stowage.supply.survival` to one player or to a group.
+A group grant applies only to its members. Removing the grant takes effect
+on an open screen too. A claim denial still wins. The
+[permission trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageSupplyTests.java)
+checks grant, withdrawal and restart with test accounts.
+
 ### Listen to a Field Reel
 
 ![Reel Player](src/main/resources/Common/Icons/ItemsGenerated/Stowage_Reel_Player.png)
@@ -344,6 +350,10 @@ sound already sent can finish after you press Stop. Walking more than ten blocks
 from a placed host, losing access or disconnecting ends the session. The server
 saves the reels, start slot, repeat and shuffle. After a restart press Play again.
 See [optional media registration](../../docs/standard.md#field-reels).
+
+A recording supplied by another mod stops when its registration ends.
+If it is replaced, press Play again to start that version. A valid reel
+item can still be ejected when its recording is unavailable.
 
 ### Food, portable trades and experience
 

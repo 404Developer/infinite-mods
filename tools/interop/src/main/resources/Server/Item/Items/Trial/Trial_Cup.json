@@ -1,0 +1,10 @@
+{
+  "TranslationProperties": {
+    "Name": "trial.items.Trial_Cup.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Trial_Cup.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Trial/Cup.blockymodel",
+  "Texture": "Items/Trial/Cup.png"
+}

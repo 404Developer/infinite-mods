@@ -45,7 +45,7 @@ enum StackScale {
 
     int limit(ItemStack item) {
         int normal = item.getItem().getMaxStack();
-        if (normal <= 1 || !Cargo.automatic(item.withQuantity(1))) return normal;
+        if (normal <= 1 || !Cargo.stackCandidate(item.withQuantity(1))) return normal;
         return (int)Math.clamp((long)normal * numerator / denominator, 1L, (long)Integer.MAX_VALUE);
     }
 

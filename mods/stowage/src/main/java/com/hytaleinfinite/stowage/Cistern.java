@@ -327,6 +327,26 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
 
         @Override public int capacity() { return members.size() * members.getFirst().capacity(); }
 
+        @Override public Balance balance(UUID actor) {
+            if (actor == null || !permitted(actor, null) || !endsLoaded()) return null;
+            var key = new StringBuilder("Stowage:").append(index);
+            for (var member : members) {
+                if (member.identity == null || !member.live()) return null;
+                key.append('/').append(member.identity);
+            }
+            return key.length() > 4096 ? null : new Balance(key.toString(), fluid(), amount(), capacity());
+        }
+
+        @Override public boolean exchange(UUID actor, Balance expected, String id, int after) {
+            if (!expected.accepts(id, after) || !expected.equals(balance(actor))) return false;
+            int delta = after - expected.amount();
+            // No external callbacks between checking all locks and changing the cells.
+            if (delta > 0 && insert(id, delta, true) != delta
+                    || delta < 0 && extract(id, -delta, true) != -delta) return false;
+            move(id, Math.abs(delta), delta > 0);
+            return true;
+        }
+
         @Override public int insert(String id, int requested, boolean simulate) {
             if (!valid(id) || requested <= 0) return 0;
             for (var c : members) if (!c.sample(index).isEmpty() && !id.equals(c.sample(index))) return 0;

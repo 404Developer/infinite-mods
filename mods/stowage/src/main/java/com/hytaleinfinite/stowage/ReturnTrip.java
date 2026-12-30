@@ -145,7 +145,8 @@ public final class ReturnTrip {
                 reason = !bag.permits(Fitting.DEPOSIT, sample) ? "Filtered" : !movable(bag, sample) ? "Protected" : match ? "Store full" : "No matching store";
             } else if (surplus < 0 && mode != Mode.STOW) {
                 left = -surplus;
-                reason = !bag.permits(Fitting.RESTOCK, sample) ? "Filtered" : trial.stream().anyMatch(c -> c.quantity(sample) > 0) ? "Pack full" : "Short supply";
+                if (!bag.permits(Fitting.RESTOCK, sample)) reason = "Filtered";
+                else reason = trial.stream().anyMatch(c -> c.quantity(sample) > 0) ? "Pack full" : "Short supply";
             }
             if (delta != 0 || left != 0) lines.add(new Line(sample, Math.max(-delta, 0), Math.max(delta, 0), left, reason));
         }

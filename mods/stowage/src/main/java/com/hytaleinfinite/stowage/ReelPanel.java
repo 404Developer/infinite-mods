@@ -21,7 +21,9 @@ final class ReelPanel {
         var media = deck.media(selected);
         view.slots("#ReelSlots",Cargo.grid(deck.slots,0,deck.slots.getCapacity()));
         view.text("#ReelTrack","Reel " + (selected+1) + " / " + deck.slots.getCapacity());
-        view.text("#ReelPlaying",media == null ? "Choose cargo" : media.title().length() > 16 ? media.title().substring(0,15) + "…" : media.title());
+        String title = media == null ? "Choose cargo" : media.title();
+        if (title.codePointCount(0,title.length()) > 16) title = title.substring(0,title.offsetByCodePoints(0,15)) + "…";
+        view.text("#ReelPlaying",title);
         view.text("#ReelHint",live == null ? "Right-click to eject" : live.paused() ? "Paused" : "Playing");
         view.text("#ReelPlayText",live == null ? "Play" : live.paused() ? "Resume" : "Pause");
         view.text("#ReelRepeatText",switch (deck.repeat) {

@@ -32,13 +32,23 @@ final class Disposal {
         return Cargo.automatic(sample) && sample.getItem().getMaxStack() > 1 && LiquidMeasure.drain(sample) == null;
     }
 
-    private boolean ready(FittingRule rule) {
+    private boolean ready(FittingRule rule) { return ready(rule, false); }
+
+    private boolean ready(FittingRule rule, boolean load) {
         return (manual || collector) && !rule.deny && rule.mode != FittingRule.Mode.DEFAULT
             && rule.mode != FittingRule.Mode.STOCK && !rule.samples.isEmpty()
-            && Containers.stacks(rule.samples).stream().allMatch(Disposal::eligible);
+            && Containers.stacks(rule.samples).stream().allMatch(item -> eligible(item)
+                || load && DrawerFittings.isFitting(item.getItemId()) && Cargo.stackCandidate(item)
+                    && item.getItem().getMaxStack() > 1 && LiquidMeasure.drain(item) == null);
     }
 
-    boolean valid(FittingRule rule) { return !armed || ready(rule); }
+    boolean restore(FittingRule rule) {
+        if (!armed || ready(rule)) return true;
+        // An old rule naming a fitting must not strand the entire pack or destroy another item.
+        if (!ready(rule, true)) return false;
+        disarm();
+        return true;
+    }
     void disarm() { armed = false; }
     boolean armed() { return armed; }
 
@@ -55,7 +65,9 @@ final class Disposal {
     static int admit(FittingRule rule, ItemStack stack, boolean byHand, IntSupplier insert, Receipt receipt) {
         if (rule == null || rule.bin == null || rule.paused || !rule.bin.armed
                 || !(byHand ? rule.bin.manual : rule.bin.collector) || !eligible(stack)
-                || !rule.bin.ready(rule) || !rule.matches(stack, null)) return insert.getAsInt();
+                || !rule.bin.ready(rule) || !rule.matches(stack, null)
+                || !Cargo.same(stack, new ItemStack(stack.getItemId()))
+                    && Containers.stacks(rule.samples).stream().noneMatch(s -> Cargo.same(s, stack))) return insert.getAsInt();
         int n = rule.bin.whole ? 0 : insert.getAsInt();
         if (receipt != null) receipt.discarded = stack.getQuantity() - n;
         return stack.getQuantity();
@@ -90,7 +102,7 @@ final class Disposal {
                 view.text("#RigReviewRule", rule.mode.title + "    /    " + scope);
                 view.slots("#RigReviewSamples", Cargo.grid(rule.samples, 0, FittingRule.limit(module)));
             }
-            view.text("#RigOptionHint", review ? (bin.whole ? "DESTROY matching incoming items" : "DESTROY matching excess only")
+            view.text("#RigOptionHint", review ? (bin.whole ? "DESTROY all matching arrivals" : "DESTROY matching overflow only")
                 : bin.armed ? "Armed. Settings changes disarm it." : "Disarmed. Review before enabling.");
         }
 
@@ -103,7 +115,7 @@ final class Disposal {
                 if (review) return "Review cancelled.";
                 pending = module;
                 socket = index;
-                return "Check the rule above. Discarded items cannot be recovered.";
+                return "Check the rule. Permanent deletion. Custom stacks need an identical sample.";
             }
             if ("RigOption4".equals(button) && review && bin.ready(rule)) {
                 bin.armed = true;

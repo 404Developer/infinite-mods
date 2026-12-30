@@ -294,7 +294,7 @@ final class StoreControls {
         int count = 0;
         for (short i = start; i < end && current(); i++) {
             var item = bag.getItemStack(i);
-            if (item != before.get(i - start) || !Cargo.automatic(item) || DrawerFittings.isFitting(item.getItemId())) continue;
+            if (item != before.get(i - start) || !Cargo.automatic(item)) continue;
             int moved = Containers.move(bag, i, port, item.getQuantity());
             count += moved;
             if (moved != 0) refresh();
@@ -312,7 +312,7 @@ final class StoreControls {
             var shown = Cargo.grid(pockets, 0, pockets.getCapacity());
             for (short i = 0; i < pockets.getCapacity() && current() && store == focus.root; i++) {
                 var stack = pockets.getItemStack(i);
-                if (stack != shown.get(i) || !Cargo.automatic(stack) || DrawerFittings.isFitting(stack.getItemId())) continue;
+                if (stack != shown.get(i) || !Cargo.automatic(stack)) continue;
                 int rank = store.spec().compact() ? store.priority(stack) : store.priority(part, stack);
                 if (rank < 0 || like && rank > 1) continue;
                 count += deposit(new ReturnTrip.Slot(pockets, i), stack.getQuantity());
@@ -321,7 +321,7 @@ final class StoreControls {
         } else {
             if (store.bulk()) {
                 var sample = store.sample(part);
-                if (!Cargo.automatic(sample) || DrawerFittings.isFitting(sample.getItemId())
+                if (!Cargo.automatic(sample)
                         || like && Cargo.count(pockets, sample) == 0) return "No matching supplies.";
                 for (int i = 0; i < pockets.getCapacity() && current() && store == focus.root; i++) {
                     int n = store.withdraw(store.start(part), Integer.MAX_VALUE, target);
@@ -336,7 +336,7 @@ final class StoreControls {
                 var group = store.linked(i);
                 if (group != null && group.first() != i) continue;
                 var stack = store.visible(i);
-                if (!Cargo.automatic(stack) || DrawerFittings.isFitting(stack.getItemId())
+                if (!Cargo.automatic(stack)
                         || like && Cargo.count(pockets, stack) == 0) continue;
                 for (int j = 0; j < pockets.getCapacity() && current() && store == focus.root; j++) {
                     int n = store.withdraw(i, Integer.MAX_VALUE, target);
